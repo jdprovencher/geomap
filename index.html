@@ -152,9 +152,21 @@
     VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming'
   };
 
-  // The 50 states, asked one at a time in alphabetical order.
-  var ORDER = Object.keys(NAMES).sort(function (a, b) { return NAMES[a] < NAMES[b] ? -1 : 1; });
-  var TOTAL = ORDER.length;
+  var CODES = Object.keys(NAMES);
+  var TOTAL = CODES.length;
+
+  // Fisher-Yates shuffle: the 50 states are asked one at a time in a fresh
+  // random order every game, so a run can start with Texas, Delaware, etc.
+  function shuffled(list) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var swap = a[i]; a[i] = a[j]; a[j] = swap;
+    }
+    return a;
+  }
+
+  var ORDER = shuffled(CODES);
 
   var layer = document.getElementById('statesLayer');
   var els = {};
@@ -423,11 +435,12 @@
     attempts = 0;
     misses = 0;
     startTime = 0;
+    ORDER = shuffled(CODES);
     $attempts.textContent = '0';
     $misses.textContent = '0';
     $timer.textContent = '0s';
     setMsg('', '');
-    ORDER.forEach(function (code) {
+    CODES.forEach(function (code) {
       if (els[code]) els[code].classList.remove('found', 'skipped', 'miss', 'hint');
     });
     $overlay.classList.remove('show');
