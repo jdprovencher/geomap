@@ -3,29 +3,37 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Find New Hampshire — US Map Minigame</title>
+<title>Find All 50 States — US Map Minigame</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  :root { --bg: #eef2f7; --ink: #1f2a37; --accent: #2563eb; --success: #16a34a; --panel: #ffffff; }
+  :root { --bg: #eef2f7; --ink: #1f2a37; --accent: #2563eb; --success: #16a34a; --warning: #f59e0b; --panel: #ffffff; }
   html, body { height: 100%; }
   body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); display: flex; flex-direction: column; overflow: hidden; }
-  header { padding: 16px 24px; background: var(--panel); border-bottom: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px; z-index: 20; }
+  header { padding: 14px 24px; background: var(--panel); border-bottom: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px; z-index: 20; }
   h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.4px; }
   .sub { font-size: 13px; color: #64748b; }
+  .target { margin-top: 6px; font-size: 12.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
+  .target b { margin-left: 8px; font-size: 22px; font-weight: 800; letter-spacing: -0.3px; text-transform: none; color: var(--accent); }
+  .target.done b { color: var(--success); }
   .bar { display: flex; gap: 12px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
   .stat { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 6px 12px; font-size: 13px; font-weight: 800; color: #475569; }
   .stat b { color: var(--ink); }
+  .progressbar { margin-top: 9px; height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+  .progressbar i { display: block; width: 0; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #22d3ee, #2563eb); transition: width 0.25s ease; }
   main { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; overflow: hidden; }
-  .map-wrap { position: relative; width: min(980px, 95vw); flex: 1 1 auto; max-height: 68vh; min-height: 300px; box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.28); border-radius: 16px; border: 1px solid #cbd5e1; background: #fff; overflow: hidden; }
+  .map-wrap { position: relative; width: min(980px, 95vw); flex: 1 1 auto; max-height: 66vh; min-height: 300px; box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.28); border-radius: 16px; border: 1px solid #cbd5e1; background: #fff; overflow: hidden; }
   svg { width: 100%; height: 100%; display: block; }
   .state { stroke: #ffffff; stroke-width: 1.25; stroke-linejoin: round; transition: fill 0.16s, filter 0.16s, transform 0.16s; transform-origin: 50% 50%; cursor: pointer; }
   .state:hover { filter: brightness(1.14) saturate(1.15); stroke: #475569; stroke-width: 1.6; }
-  .state.wrong { fill: #ef4444 !important; stroke: #b91c1c; animation: wrong 0.55s ease; }
-  .state.right { fill: var(--success) !important; stroke: #14532d; filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.6)); }
-  @keyframes wrong {
+  .state.hint { stroke: var(--warning); stroke-width: 3; animation: pulse 0.7s ease-in-out infinite alternate; }
+  .state.miss { fill: #ef4444 !important; stroke: #b91c1c; animation: miss 0.55s ease; }
+  .state.found { fill: var(--success) !important; stroke: #14532d; pointer-events: none; }
+  .state.skipped { fill: var(--warning) !important; stroke: #b45309; pointer-events: none; }
+  @keyframes miss {
     0% { transform: scale(1); } 25% { transform: scale(1.06); }
     50% { transform: scale(0.94); } 75% { transform: scale(1.03); } 100% { transform: scale(1); }
   }
+  @keyframes pulse { from { filter: brightness(1); } to { filter: brightness(1.3) saturate(1.35); } }
   canvas#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
   .msg { margin-top: 12px; font-size: 15px; font-weight: 700; color: #475569; min-height: 22px; text-align: center; transition: color 0.2s; }
   .msg.ok { color: var(--success); } .msg.bad { color: #ef4444; }
@@ -39,19 +47,21 @@
   .overlay h2 { font-size: 36px; margin: 0; color: #fff; }
   .overlay p { color: #cbd5e1; font-size: 17px; margin: 0; }
   .stats { color: #cbd5e1; font-size: 15px; margin-top: 6px; }
-  .hint { font-size: 12.5px; color: #94a3b8; margin-top: 0; }
   .map-credit { position: absolute; bottom: 8px; right: 8px; font-size: 10px; color: #94a3b8; background: rgba(255, 255, 255, 0.75); padding: 2px 6px; border-radius: 4px; pointer-events: none; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Find New Hampshire</h1>
-  <div class="sub">Click the state where New Hampshire is located</div>
+  <h1>Find all 50 states</h1>
+  <div class="sub">Click the state that matches the name below</div>
+  <div class="target" id="targetLine" aria-live="polite">Find <b id="targetName">Alabama</b></div>
   <div class="bar">
+    <div class="stat">Progress <b id="progress">0 / 50</b></div>
     <div class="stat">Time <b id="timer">0s</b></div>
     <div class="stat">Attempts <b id="attempts">0</b></div>
-    <div class="stat hint">Hint: it's in the Northeast</div>
+    <div class="stat">Misses <b id="misses">0</b></div>
   </div>
+  <div class="progressbar"><i id="progressFill"></i></div>
 </header>
 <main>
   <canvas id="confetti"></canvas>
@@ -66,7 +76,6 @@
         <path class="state" data-code="CA" d="m 69.4,365.6 3.4,5.2 -1.4,.1 -1.8,-1.9 z m 1.9,-9.8 1.8,4.1 2.6,1 .7,-.6 -1.3,-2.5 -2.6,-2.4 z m -19.9,-19 v 2.4 l 2,1.2 4.4,-.2 1,-1 -3.1,-.2 z m -5.9,.1 3.3,.5 1.4,2.2 h -3.8 z m 47.9,45.5 -1,-3 .2,-3 -.4,-7.9 -1.8,-4.8 -1.2,-1.4 -.6,-1.5 -7,-8.6 -3.6,.1 -2,-1.9 1.1,-1.8 -.7,-3.7 -2.2,-1.2 -3.9,-.6 -2.8,-1.3 -1.5,-1.9 -4.5,-6.6 -2.7,-2.2 -3.7,-.5 -3.1,-2.3 -4.7,-1.5 -2.8,-.3 -2.5,-2.5 .2,-2.8 .8,-4.8 1.8,-5.1 -1.4,-1.6 -4,-9.4 -2.7,-3.7 -.4,-3 -1.6,-2.3 .2,-2.5 -2,-5 -2.9,-2.7 .6,-7.1 2.4,-.8 1.8,-3.1 -.4,-3.2 -1,-.9 h -2.5 l -2.5,-3.3 -1.5,-3.5 v -7.5 l 1.2,-4.2 .2,-2.1 2.5,.2 -.1,1.6 -.8,.7 v 2.5 l 3.7,3.2 v -4.7 l -1.4,-3.4 .5,-1.1 -1,-1.7 2.8,-1.5 -1.9,-3 -1.4,.5 -1.5,3.8 .5,1.3 -.8,1 -.9,-.1 -5.4,-6.1 .7,-5.6 -1.1,-3.9 -6.5,-12.8 .8,-10.7 2.3,-3.6 .2,-6.4 -5.5,-11.1 .3,-5.2 6.9,-7.5 1.7,-2.4 -.1,-1.4 4,-9.2 .1,-8.4 .9,-2.5 66.1,18.6 -16.4,63.1 1.1,3.5 70.4,105 -.9,2.1 1.3,3.4 1.4,1.8 1.2,5.8 2.3,2.5 .4,1.9 -1.3,1.3 -4.8,1.7 -2.4,3.6 -1.6,7 -2.4,3.2 -1.6,.3 -1.1,6.9 1.1,1.6 1.8,.2 1,1.6 -.8,2.4 -3,2.2 -2.2,-.1 z"></path>
         <path class="state" data-code="CO" d="m 374.6,323.3 -16.5,-1 -51.7,-4.8 -52.6,-6.5 11.5,-88.3 44.9,5.7 37.5,3.4 33.1,2.4 -1.4,22.1 z"></path>
         <path class="state" data-code="CT" d="m 873.5,178.9 .4,-1.1 -3.2,-12.3 -.1,-.3 -14.9,3.4 v .7 l -.9,.3 -.5,-.7 -10.5,2.4 2.8,16.3 1.8,1.5 -3.5,3.4 1.7,2.2 5.4,-4.5 1.7,-1.3 h .8 l 2.4,-3.1 1.4,.1 2.9,-1.1 h 2.1 l 5.3,-2.7 2.8,-.9 1,-1 1.5,.5 z"></path>
-        <path class="state" data-code="DC" d="m 803.5,252 -2.6,-1.8 -1,1.7 .5,.4 .4,.1 .6,.5 .3,.7 -.1,.5 .2,.5 z"></path>
         <path class="state" data-code="DE" d="m 822.2,226.6 -1.6,.3 -1.5,1.1 -1.2,2.1 7.6,27.1 10.9,-2.3 -2.2,-7.6 -1.1,.5 -3.3,-2.6 -.5,-1.7 -1.8,-1 -.2,-3.7 -2.1,-2.2 -1.1,-.8 -1.2,-1.1 -.4,-3.2 .3,-2.1 1,-2.2 z"></path>
         <path class="state" data-code="FL" d="m 751.7,445.1 -4,-.7 -1.7,-.9 -2.2,1.4 v 2.5 l 1.4,2.1 -.5,4.3 -2.1,.6 -1,-1.1 -.6,-3.2 -50.1,3.3 -3.3,-6 -48.8,5.1 -.5,2.9 2.5,2.8 1.7,.7 .9,1.2 -.4,7.3 -1.1,.6 .5,.4 1,-.3 .7,-.8 10.5,-2.7 9.2,-.5 8.1,1.9 8.5,5 2.4,.8 2.2,2 -.1,2.7 h 2.4 l 1.9,-1 2.5,.1 2,-.8 2.9,-2 3.1,-2.9 1.1,-.4 .6,.5 h 1.4 l .5,-.8 -.5,-1.2 -.6,-.6 .2,-.8 2,-1.1 5,-.4 .8,1 1,.1 2.3,1 3,1.8 1.2,1.7 1.1,1.2 2.8,1.4 v 2.4 l 2.8,1.9 1,.1 1.6,1.4 .7,1.6 1,.2 .8,2.1 .7,.6 1,-1.1 2.9,.1 .5,1.4 1.1,.9 v 1.3 l 2.9,2.2 .2,9.6 -1.8,5.8 1,1.2 -.2,3.4 -.8,1.4 .7,1.2 2.3,2.3 .3,1.5 .8,1 -.4,-1.9 1.3,-.6 .8,-3.6 -3,-1.2 .1,-.6 2.6,-.4 .9,2.6 1.1,.6 .1,-2 1.1,.3 .6,.8 -.1,.7 -2.9,4.2 -.2,1.1 -1.7,1.9 v 1.1 l 3.7,3.8 5.3,7.9 1.8,2.1 v 1.8 l 2.8,4.6 2.3,.6 .7,-1.2 -2.1,.3 -3,-4.5 .2,-1.4 1.5,-.8 v -1.5 l -.6,-1.3 .9,-.9 .4,.9 .7,.5 v 4 l -1.2,-.6 -.8,.9 1.4,1.6 1,2.6 1.2,-.6 2.3,1.2 2.1,2.2 1.6,5.1 3.1,4.8 .8,-1.3 2.8,-.5 3.2,1.3 .3,1.7 3.3,3.8 .1,1.1 2.2,2.7 -.7,.5 v 2.7 l 2.7,1.4 h 1.5 l 2.7,-1.8 1.5,.3 1.1,.4 2.3,-1.7 .2,-.7 1.2,.3 2.4,-1.7 1.3,-2.3 -.7,-3.2 -.2,-1.3 1.1,-4 .6,-.2 .6,1.6 .8,-1.8 -.8,-7.2 -.4,-10.5 -1,-6.8 -.7,-1.7 -6.6,-11.1 -5.2,-9.1 -2.2,-3.3 -1.3,-3.6 -.2,-3.4 .9,-.3 v -.9 l -1.1,-2.2 -4,-4 -7.6,-9.7 -5.7,-10.4 -4.3,-10.7 -.6,-3.7 -1.2,-1 -.5,-3.8 z m 9.2,134.5 1.7,-.1 -.7,-1 z m 7.3,-1.1 v -.7 l 1.6,-.2 3.7,-3.3 1.5,-.6 2.4,-.9 .3,1.3 1.7,.8 -2.6,1.2 h -2.4 l -3.9,2.5 z m 17.2,-7.6 -3,1.4 -1,1.3 1.1,.1 z m 3.8,-2.9 -1.1,.3 -1.4,2 1.1,-.2 1.5,-1.6 z m 8.3,-15.7 -1.7,5.6 -.8,1 -1,2.6 -1.2,1.6 -.7,1.7 -1.9,2.2 v .9 l 2.7,-2.8 2.4,-3.5 .6,-2 2.1,-4.9 z"></path>
         <path class="state" data-code="GA" d="m 761.8,414.1 v 1.4 l -4.2,6.2 -1.2,.2 1.5,.5 v 2 l -.9,1.1 -.6,6 -2.3,6.2 .5,2 .7,5.1 -3.6,.3 -4,-.7 -1.7,-.9 -2.2,1.4 v 2.5 l 1.4,2.1 -.5,4.3 -2.1,.6 -1,-1.1 -.6,-3.2 -50.1,3.3 -3.3,-6 -.7,-2.2 -1.5,-1.5 -.5,-1.4 .6,-6.3 -2.4,-5.7 .5,-2.6 .3,-3.7 2.2,-3.8 -.2,-1.1 -1.7,-1 v -3.2 l -1.8,-1.9 -2.9,-6.1 -12.9,-45.8 22.9,-2.9 21.4,-3 -.1,1.9 -1.9,1 -1.4,3.2 .2,1.3 6.1,3.8 2.6,-.3 3.1,4 .4,1.7 4.2,5.1 2.6,1.7 1.4,.2 2.2,1.6 1.1,2.2 2,1.6 1.8,.5 2.7,2.7 .1,1.4 2.6,2.8 5,2.3 3.6,6.7 .3,2.7 3.9,2.1 2.5,4.8 .8,3.1 4.2,.4 z"></path>
@@ -114,15 +123,15 @@
     </svg>
     <div class="map-credit">Map: Blank US Map (states only) — Wikimedia Commons (CC0)</div>
   </div>
-  <div class="msg" id="msg"></div>
+  <div class="msg" id="msg" aria-live="polite"></div>
   <div class="controls">
-    <button id="btnReveal" type="button">Reveal Answer</button>
-    <button id="btnAgain" type="button" class="primary">Play Again</button>
+    <button id="btnReveal" type="button">Show Me This One</button>
+    <button id="btnAgain" type="button" class="primary">Restart</button>
   </div>
 </main>
 <div class="overlay" id="overlay">
-  <h2 id="winTitle">You found it!</h2>
-  <p id="winMsg">New Hampshire</p>
+  <h2 id="winTitle">All 50 states found!</h2>
+  <p id="winMsg">Nice work.</p>
   <div class="stats" id="winStats"></div>
   <button class="primary" id="btnWinAgain">Play Again</button>
 </div>
@@ -130,27 +139,45 @@
 (function () {
   'use strict';
 
-  var TARGET = 'NH';
+  var NAMES = {
+    AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California',
+    CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', FL: 'Florida', GA: 'Georgia',
+    HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa',
+    KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland',
+    MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri',
+    MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey',
+    NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio',
+    OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina',
+    SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont',
+    VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming'
+  };
+
+  // The 50 states, asked one at a time in alphabetical order.
+  var ORDER = Object.keys(NAMES).sort(function (a, b) { return NAMES[a] < NAMES[b] ? -1 : 1; });
+  var TOTAL = ORDER.length;
+
   var layer = document.getElementById('statesLayer');
   var els = {};
-  var colors = {};
 
-  function randomColor() {
-    var hue = Math.floor(Math.random() * 360);
-    var sat = 58 + Math.floor(Math.random() * 18);
-    var light = 72 + Math.floor(Math.random() * 10);
-    return 'hsl(' + hue + ',' + sat + '%,' + light + '%)';
-  }
+  var $targetLine = document.getElementById('targetLine');
+  var $targetName = document.getElementById('targetName');
+  var $progress = document.getElementById('progress');
+  var $progressFill = document.getElementById('progressFill');
+  var $timer = document.getElementById('timer');
+  var $attempts = document.getElementById('attempts');
+  var $misses = document.getElementById('misses');
+  var $msg = document.getElementById('msg');
+  var $overlay = document.getElementById('overlay');
+  var $winTitle = document.getElementById('winTitle');
+  var $winMsg = document.getElementById('winMsg');
+  var $winStats = document.getElementById('winStats');
 
-  function paintStates() {
-    Object.keys(els).forEach(function (code) {
-      colors[code] = randomColor();
-      els[code].style.fill = colors[code];
-    });
-  }
+  // DC is a district, not one of the 50 states, and far too small to click.
+  var dc = layer.querySelector('[data-code="DC"]');
+  if (dc) layer.removeChild(dc);
 
-  // Draw big states first and small states last so small Northeastern
-  // states (NH, RI, DE, DC…) sit on top and stay clickable.
+  // Draw large states first and small states last, so the small Northeastern
+  // states (RI, DE, CT, NJ) end up on top and stay clickable.
   var paths = Array.prototype.slice.call(layer.querySelectorAll('.state'));
   paths.sort(function (a, b) {
     var ra = a.getBBox(), rb = b.getBBox();
@@ -160,24 +187,40 @@
     els[el.getAttribute('data-code')] = el;
     layer.appendChild(el);
   });
-  paintStates();
 
+  var idx = 0;
+  var found = 0;
+  var revealed = 0;
+  var attempts = 0;
+  var misses = 0;
   var started = false;
   var startTime = 0;
-  var attempts = 0;
   var timerId = null;
   var gameOver = false;
   var celebrating = false;
   var celebrateStop = null;
-  var revealStop = null;
+  var hintTimer = null;
+  var hintCode = null;
 
-  var $timer = document.getElementById('timer');
-  var $attempts = document.getElementById('attempts');
-  var $msg = document.getElementById('msg');
-  var $overlay = document.getElementById('overlay');
-  var $winTitle = document.getElementById('winTitle');
-  var $winMsg = document.getElementById('winMsg');
-  var $winStats = document.getElementById('winStats');
+  function current() { return ORDER[idx] || null; }
+
+  function randomColor() {
+    var hue = Math.floor(Math.random() * 360);
+    var sat = 58 + Math.floor(Math.random() * 18);
+    var light = 72 + Math.floor(Math.random() * 10);
+    return 'hsl(' + hue + ',' + sat + '%,' + light + '%)';
+  }
+
+  function paintStates() {
+    ORDER.forEach(function (code) {
+      if (els[code]) els[code].style.fill = randomColor();
+    });
+  }
+
+  function setMsg(text, kind) {
+    $msg.textContent = text;
+    $msg.className = 'msg ' + (kind || '');
+  }
 
   function fmtMs(ms) { return Math.floor(ms / 1000) + 's'; }
   function startTimer() {
@@ -189,34 +232,113 @@
     if (timerId) { clearInterval(timerId); timerId = null; }
     if (startTime) $timer.textContent = fmtMs(Date.now() - startTime);
   }
-  function setMsg(text, kind) {
-    $msg.textContent = text;
-    $msg.className = 'msg ' + (kind || '');
+
+  function updateHud() {
+    var covered = found + revealed;
+    $progress.textContent = covered + ' / ' + TOTAL;
+    $progressFill.style.width = (covered / TOTAL * 100) + '%';
+    var code = current();
+    if (code) {
+      $targetLine.classList.remove('done');
+      $targetName.textContent = NAMES[code];
+    } else {
+      $targetLine.classList.add('done');
+      $targetName.textContent = 'All 50 found!';
+    }
   }
-  function clearStates() {
-    document.querySelectorAll('.state').forEach(function (el) { el.classList.remove('wrong', 'right'); });
+
+  function cancelHint() {
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+    hintCode = null;
+  }
+
+  function markFound(code) {
+    cancelHint();
+    var el = els[code];
+    if (el) {
+      el.classList.remove('hint');
+      el.classList.add('found');
+      var r = el.getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + r.height / 2, 34);
+    }
+    found++;
+    idx++;
+    setMsg('Correct — ' + NAMES[code] + '!', 'ok');
+    updateHud();
+    if (found + revealed >= TOTAL) finish();
+  }
+
+  function markSkipped(code) {
+    var el = els[code];
+    if (el) {
+      el.classList.remove('hint');
+      el.classList.add('skipped');
+    }
+    revealed++;
+    idx++;
+    setMsg(NAMES[code] + ' was revealed in orange.', '');
+    updateHud();
+    if (found + revealed >= TOTAL) finish();
   }
 
   function handleClick(code) {
-    if (gameOver || !code) return;
+    if (gameOver || !code || !NAMES[code]) return;
+    if (hintCode === code) cancelHint();
     if (!started) { started = true; startTimer(); }
     attempts++;
     $attempts.textContent = attempts;
-    if (code === TARGET) { win(); return; }
 
+    if (code === current()) { markFound(code); return; }
+
+    misses++;
+    $misses.textContent = misses;
     var el = els[code];
     if (el) {
-      el.classList.add('wrong');
-      setTimeout(function () { el.classList.remove('wrong'); }, 560);
+      el.classList.add('miss');
+      setTimeout(function () { el.classList.remove('miss'); }, 560);
     }
-    setMsg('Not New Hampshire — try again!', 'bad');
+    setMsg('That is ' + NAMES[code] + ' — find ' + NAMES[current()] + '.', 'bad');
   }
 
   layer.addEventListener('click', function (e) {
     var p = e.target.closest('.state');
-    if (!p) return;
-    handleClick(p.getAttribute('data-code'));
+    if (p) handleClick(p.getAttribute('data-code'));
   });
+
+  function reveal() {
+    if (gameOver || hintCode) return;
+    var code = current();
+    if (!code) return;
+    if (!started) { started = true; startTimer(); }
+    var el = els[code];
+    if (el) el.classList.add('hint');
+    hintCode = code;
+    setMsg(NAMES[code] + ' is flashing on the map.', 'ok');
+    hintTimer = setTimeout(function () {
+      hintTimer = null;
+      hintCode = null;
+      markSkipped(code);
+    }, 2500);
+  }
+
+  function finish() {
+    gameOver = true;
+    stopTimer();
+    cancelHint();
+    setMsg('All 50 states found! 🎉', 'ok');
+    celebrate();
+    var perfect = revealed === 0 && misses === 0;
+    setTimeout(function () {
+      $winTitle.textContent = perfect ? 'Perfect run!' : 'All 50 states found!';
+      $winMsg.textContent = revealed === 0
+        ? 'You found every state.'
+        : 'You found ' + found + ' and revealed ' + revealed + '.';
+      var line = 'Time: ' + $timer.textContent + '   •   Attempts: ' + attempts + '   •   Misses: ' + misses;
+      if (revealed) line += '   •   Revealed: ' + revealed;
+      $winStats.textContent = line;
+      $overlay.classList.add('show');
+    }, 900);
+  }
 
   // Confetti
   var canvas = document.getElementById('confetti');
@@ -276,72 +398,50 @@
     celebrating = false;
     if (celebrateStop) { clearInterval(celebrateStop); celebrateStop = null; }
   }
-
-  function win() {
-    gameOver = true;
-    stopTimer();
-    var nh = els[TARGET];
-    if (nh) nh.classList.add('right');
-    setMsg('You found New Hampshire! 🎉', 'ok');
-    var rect = nh ? nh.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
-    burst(rect.left + rect.width / 2, rect.top + rect.height / 2, 160);
+  function celebrate() {
+    burst(width / 2, height * 0.35, 180);
     celebrating = true;
     var bursts = 0;
     celebrateStop = setInterval(function () {
       if (!celebrating) return;
-      burst(Math.random() * width, 0, 18);
+      burst(Math.random() * width, 0, 20);
       bursts++;
-      if (bursts >= 10) stopCelebrationRain();
-    }, 320);
-    setTimeout(function () {
-      $winTitle.textContent = 'You found it!';
-      $winMsg.textContent = 'New Hampshire';
-      $winStats.textContent = 'Time: ' + $timer.textContent + '   •   Attempts: ' + attempts;
-      $overlay.classList.add('show');
-    }, 700);
-  }
-
-  function reveal() {
-    if (gameOver) return;
-    gameOver = true;
-    stopTimer();
-    var nh = els[TARGET];
-    if (nh) {
-      nh.classList.add('right');
-      nh.parentNode.appendChild(nh); // keep the answer on top of its neighbors
-    }
-    setMsg('Here it is — New Hampshire is highlighted in green.', 'ok');
-    var revealDelay = 2600;
-    revealStop = setTimeout(function () {
-      revealStop = null;
-      $winTitle.textContent = "It's New Hampshire";
-      $winMsg.textContent = 'You gave up — here it is.';
-      $winStats.textContent = 'Attempts: ' + attempts + '   •   Time: ' + $timer.textContent;
-      $overlay.classList.add('show');
-    }, revealDelay);
+      if (bursts >= 12) stopCelebrationRain();
+    }, 300);
   }
 
   function resetGame() {
+    cancelHint();
     stopConfetti();
     stopCelebrationRain();
-    if (revealStop) { clearTimeout(revealStop); revealStop = null; }
+    stopTimer();
     gameOver = false;
     started = false;
+    idx = 0;
+    found = 0;
+    revealed = 0;
     attempts = 0;
+    misses = 0;
     startTime = 0;
-    if (timerId) { clearInterval(timerId); timerId = null; }
     $attempts.textContent = '0';
+    $misses.textContent = '0';
     $timer.textContent = '0s';
     setMsg('', '');
-    clearStates();
+    ORDER.forEach(function (code) {
+      if (els[code]) els[code].classList.remove('found', 'skipped', 'miss', 'hint');
+    });
     $overlay.classList.remove('show');
     paintStates();
+    updateHud();
   }
 
   document.getElementById('btnAgain').addEventListener('click', resetGame);
   document.getElementById('btnWinAgain').addEventListener('click', resetGame);
   document.getElementById('btnReveal').addEventListener('click', reveal);
   $overlay.addEventListener('click', function (e) { if (e.target === $overlay) resetGame(); });
+
+  paintStates();
+  updateHud();
 })();
 </script>
 </body>
