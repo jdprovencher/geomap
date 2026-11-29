@@ -3,17 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Find All 50 States — US Map Minigame</title>
+<title>Geomap — US Map Minigames</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  :root { --bg: #eef2f7; --ink: #1f2a37; --accent: #2563eb; --success: #16a34a; --warning: #f59e0b; --panel: #ffffff; }
+  :root { --bg: #eef2f7; --ink: #1f2a37; --accent: #2563eb; --success: #16a34a; --warning: #f59e0b; --route: #3b82f6; --goal: #7c3aed; --panel: #ffffff; }
   html, body { height: 100%; }
   body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); display: flex; flex-direction: column; overflow: hidden; }
   header { padding: 14px 24px; background: var(--panel); border-bottom: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px; z-index: 20; }
+  .topline { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.4px; }
+  .tabs { display: flex; gap: 4px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 12px; padding: 4px; }
+  .tab { appearance: none; border: none; background: transparent; border-radius: 9px; padding: 8px 16px; font-size: 13.5px; font-weight: 800; color: #64748b; cursor: pointer; transition: color 0.18s, background 0.18s, box-shadow 0.18s; }
+  .tab:hover { color: var(--ink); }
+  .tab.active { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14); }
   .sub { font-size: 13px; color: #64748b; }
+  .pane { display: flex; flex-direction: column; gap: 0; }
   .target { margin-top: 6px; font-size: 12.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
   .target b { margin-left: 8px; font-size: 22px; font-weight: 800; letter-spacing: -0.3px; text-transform: none; color: var(--accent); }
+  .target b + .arrow { margin: 0 2px 0 8px; }
+  .target .arrow { font-weight: 800; color: #94a3b8; }
   .target.done b { color: var(--success); }
   .bar { display: flex; gap: 12px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
   .stat { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 6px 12px; font-size: 13px; font-weight: 800; color: #475569; }
@@ -21,7 +29,7 @@
   .progressbar { margin-top: 9px; height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
   .progressbar i { display: block; width: 0; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #22d3ee, #2563eb); transition: width 0.25s ease; }
   main { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; overflow: hidden; }
-  .map-wrap { position: relative; width: min(980px, 95vw); flex: 1 1 auto; max-height: 66vh; min-height: 300px; box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.28); border-radius: 16px; border: 1px solid #cbd5e1; background: #fff; overflow: hidden; }
+  .map-wrap { position: relative; width: min(980px, 95vw); flex: 1 1 auto; max-height: 64vh; min-height: 280px; box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.28); border-radius: 16px; border: 1px solid #cbd5e1; background: #fff; overflow: hidden; }
   svg { width: 100%; height: 100%; display: block; }
   .state { stroke: #ffffff; stroke-width: 1.25; stroke-linejoin: round; transition: fill 0.16s, filter 0.16s, transform 0.16s; transform-origin: 50% 50%; cursor: pointer; }
   .state:hover { filter: brightness(1.14) saturate(1.15); stroke: #475569; stroke-width: 1.6; }
@@ -29,13 +37,19 @@
   .state.miss { fill: #ef4444 !important; stroke: #b91c1c; animation: miss 0.55s ease; }
   .state.found { fill: var(--success) !important; stroke: #14532d; pointer-events: none; }
   .state.skipped { fill: var(--warning) !important; stroke: #b45309; pointer-events: none; }
+  .state.onpath { fill: var(--route) !important; stroke: #1d4ed8; }
+  .state.best { fill: var(--warning) !important; stroke: #b45309; animation: pulse 0.7s ease-in-out infinite alternate; }
+  .state.start { fill: var(--success) !important; stroke: #14532d; }
+  .state.dest { fill: var(--goal) !important; stroke: #4c1d95; }
+  .state.cur { filter: drop-shadow(0 0 6px rgba(15, 23, 42, 0.85)); }
+  .state.off { fill: #e2e8f0 !important; stroke: #f1f5f9; pointer-events: none; }
   @keyframes miss {
     0% { transform: scale(1); } 25% { transform: scale(1.06); }
     50% { transform: scale(0.94); } 75% { transform: scale(1.03); } 100% { transform: scale(1); }
   }
   @keyframes pulse { from { filter: brightness(1); } to { filter: brightness(1.3) saturate(1.35); } }
   canvas#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
-  .msg { margin-top: 12px; font-size: 15px; font-weight: 700; color: #475569; min-height: 22px; text-align: center; transition: color 0.2s; }
+  .msg { margin-top: 12px; font-size: 15px; font-weight: 700; color: #475569; min-height: 22px; max-width: 900px; text-align: center; transition: color 0.2s; }
   .msg.ok { color: var(--success); } .msg.bad { color: #ef4444; }
   .controls { margin-top: 10px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   button { appearance: none; border-radius: 10px; padding: 10px 20px; font-size: 14px; font-weight: 800; cursor: pointer; background: var(--panel); border: 1px solid #cbd5e1; color: var(--ink); transition: all 0.18s; }
@@ -47,21 +61,39 @@
   .overlay h2 { font-size: 36px; margin: 0; color: #fff; }
   .overlay p { color: #cbd5e1; font-size: 17px; margin: 0; }
   .stats { color: #cbd5e1; font-size: 15px; margin-top: 6px; }
+  .hidden { display: none !important; }
   .map-credit { position: absolute; bottom: 8px; right: 8px; font-size: 10px; color: #94a3b8; background: rgba(255, 255, 255, 0.75); padding: 2px 6px; border-radius: 4px; pointer-events: none; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Find all 50 states</h1>
-  <div class="sub">Click the state that matches the name below</div>
-  <div class="target" id="targetLine" aria-live="polite">Find <b id="targetName">Alabama</b></div>
-  <div class="bar">
-    <div class="stat">Progress <b id="progress">0 / 50</b></div>
-    <div class="stat">Time <b id="timer">0s</b></div>
-    <div class="stat">Attempts <b id="attempts">0</b></div>
-    <div class="stat">Misses <b id="misses">0</b></div>
+  <div class="topline">
+    <h1>Geomap</h1>
+    <nav class="tabs" role="tablist" aria-label="Minigames">
+      <button type="button" class="tab active" id="tab-find" role="tab" aria-selected="true">Find the State</button>
+      <button type="button" class="tab" id="tab-travel" role="tab" aria-selected="false">Travel</button>
+    </nav>
   </div>
-  <div class="progressbar"><i id="progressFill"></i></div>
+  <div class="sub" id="sub">Click the state that matches the name below</div>
+  <div class="pane" id="pane-find">
+    <div class="target" id="targetLine" aria-live="polite">Find <b id="targetName">Alabama</b></div>
+    <div class="bar">
+      <div class="stat">Progress <b id="progress">0 / 50</b></div>
+      <div class="stat">Time <b id="timer">0s</b></div>
+      <div class="stat">Attempts <b id="attempts">0</b></div>
+      <div class="stat">Misses <b id="misses">0</b></div>
+    </div>
+    <div class="progressbar"><i id="progressFill"></i></div>
+  </div>
+  <div class="pane hidden" id="pane-travel">
+    <div class="target">Travel <b id="fromName">–</b> <span class="arrow">→</span> <b id="toName">–</b></div>
+    <div class="bar">
+      <div class="stat">Crossings <b id="crossings">0</b></div>
+      <div class="stat">Fewest possible <b id="fewest">?</b></div>
+      <div class="stat">Wrong turns <b id="wrongTurns">0</b></div>
+      <div class="stat">Perfect trips <b id="perfectTrips">0 / 0</b></div>
+    </div>
+  </div>
 </header>
 <main>
   <canvas id="confetti"></canvas>
@@ -124,9 +156,14 @@
     <div class="map-credit">Map: Blank US Map (states only) — Wikimedia Commons (CC0)</div>
   </div>
   <div class="msg" id="msg" aria-live="polite"></div>
-  <div class="controls">
+  <div class="controls" id="controls-find">
     <button id="btnReveal" type="button">Show Me This One</button>
     <button id="btnAgain" type="button" class="primary">Restart</button>
+  </div>
+  <div class="controls hidden" id="controls-travel">
+    <button id="btnClear" type="button">Clear Route</button>
+    <button id="btnBest" type="button">Show Best Route</button>
+    <button id="btnNewTrip" type="button" class="primary">New Trip</button>
   </div>
 </main>
 <div class="overlay" id="overlay">
@@ -135,55 +172,94 @@
   <div class="stats" id="winStats"></div>
   <button class="primary" id="btnWinAgain">Play Again</button>
 </div>
+<script type="application/json" id="mapData">
+{
+"names": { "AK": "Alaska", "AL": "Alabama", "AR": "Arkansas", "AZ": "Arizona", "CA": "California", "CO": "Colorado", "CT": "Connecticut", "DE": "Delaware", "FL": "Florida", "GA": "Georgia", "HI": "Hawaii", "IA": "Iowa", "ID": "Idaho", "IL": "Illinois", "IN": "Indiana", "KS": "Kansas", "KY": "Kentucky", "LA": "Louisiana", "MA": "Massachusetts", "MD": "Maryland", "ME": "Maine", "MI": "Michigan", "MN": "Minnesota", "MO": "Missouri", "MS": "Mississippi", "MT": "Montana", "NC": "North Carolina", "ND": "North Dakota", "NE": "Nebraska", "NH": "New Hampshire", "NJ": "New Jersey", "NM": "New Mexico", "NV": "Nevada", "NY": "New York", "OH": "Ohio", "OK": "Oklahoma", "OR": "Oregon", "PA": "Pennsylvania", "RI": "Rhode Island", "SC": "South Carolina", "SD": "South Dakota", "TN": "Tennessee", "TX": "Texas", "UT": "Utah", "VA": "Virginia", "VT": "Vermont", "WA": "Washington", "WI": "Wisconsin", "WV": "West Virginia", "WY": "Wyoming" },
+"borders": {
+  "AL": ["FL", "GA", "MS", "TN"],
+  "AR": ["LA", "MO", "MS", "OK", "TN", "TX"],
+  "AZ": ["CA", "NM", "NV", "UT"],
+  "CA": ["AZ", "NV", "OR"],
+  "CO": ["KS", "NE", "NM", "OK", "UT", "WY"],
+  "CT": ["MA", "NY", "RI"],
+  "DE": ["MD", "NJ", "PA"],
+  "FL": ["AL", "GA"],
+  "GA": ["AL", "FL", "NC", "SC", "TN"],
+  "IA": ["IL", "MN", "MO", "NE", "SD", "WI"],
+  "ID": ["MT", "NV", "OR", "UT", "WA", "WY"],
+  "IL": ["IA", "IN", "KY", "MO", "WI"],
+  "IN": ["IL", "KY", "MI", "OH"],
+  "KS": ["CO", "MO", "NE", "OK"],
+  "KY": ["IL", "IN", "MO", "OH", "TN", "VA", "WV"],
+  "LA": ["AR", "MS", "TX"],
+  "MA": ["CT", "NH", "NY", "RI", "VT"],
+  "MD": ["DE", "PA", "VA", "WV"],
+  "ME": ["NH"],
+  "MI": ["IN", "OH", "WI"],
+  "MN": ["IA", "ND", "SD", "WI"],
+  "MO": ["AR", "IA", "IL", "KS", "KY", "NE", "OK", "TN"],
+  "MS": ["AL", "AR", "LA", "TN"],
+  "MT": ["ID", "ND", "SD", "WY"],
+  "NC": ["GA", "SC", "TN", "VA"],
+  "ND": ["MN", "MT", "SD"],
+  "NE": ["CO", "IA", "KS", "MO", "SD", "WY"],
+  "NH": ["MA", "ME", "VT"],
+  "NJ": ["DE", "NY", "PA"],
+  "NM": ["AZ", "CO", "OK", "TX"],
+  "NV": ["AZ", "CA", "ID", "OR", "UT"],
+  "NY": ["CT", "MA", "NJ", "PA", "VT"],
+  "OH": ["IN", "KY", "MI", "PA", "WV"],
+  "OK": ["AR", "CO", "KS", "MO", "NM", "TX"],
+  "OR": ["CA", "ID", "NV", "WA"],
+  "PA": ["DE", "MD", "NJ", "NY", "OH", "WV"],
+  "RI": ["CT", "MA"],
+  "SC": ["GA", "NC"],
+  "SD": ["IA", "MN", "MT", "ND", "NE", "WY"],
+  "TN": ["AL", "AR", "GA", "KY", "MO", "MS", "NC", "VA"],
+  "TX": ["AR", "LA", "NM", "OK"],
+  "UT": ["AZ", "CO", "ID", "NV", "WY"],
+  "VA": ["KY", "MD", "NC", "TN", "WV"],
+  "VT": ["MA", "NH", "NY"],
+  "WA": ["ID", "OR"],
+  "WI": ["IA", "IL", "MI", "MN"],
+  "WV": ["KY", "MD", "OH", "PA", "VA"],
+  "WY": ["CO", "ID", "MT", "NE", "SD", "UT"]
+}
+}
+</script>
 <script>
 (function () {
   'use strict';
 
-  var NAMES = {
-    AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California',
-    CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', FL: 'Florida', GA: 'Georgia',
-    HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa',
-    KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland',
-    MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri',
-    MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey',
-    NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio',
-    OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina',
-    SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont',
-    VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming'
-  };
-
-  var CODES = Object.keys(NAMES);
+  var DATA = JSON.parse(document.getElementById('mapData').textContent);
+  var NAMES = DATA.names;
+  var BORDERS = DATA.borders;
+  var CODES = Object.keys(NAMES);        // the 50 states
+  var CONTIG = Object.keys(BORDERS);     // the 48 states that share a border
+  var NO_BORDERS = ['AK', 'HI'];         // no land borders, so they sit out the travel game
   var TOTAL = CODES.length;
-
-  // Fisher-Yates shuffle: the 50 states are asked one at a time in a fresh
-  // random order every game, so a run can start with Texas, Delaware, etc.
-  function shuffled(list) {
-    var a = list.slice();
-    for (var i = a.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var swap = a[i]; a[i] = a[j]; a[j] = swap;
-    }
-    return a;
-  }
-
-  var ORDER = shuffled(CODES);
 
   var layer = document.getElementById('statesLayer');
   var els = {};
 
-  var $targetLine = document.getElementById('targetLine');
-  var $targetName = document.getElementById('targetName');
-  var $progress = document.getElementById('progress');
-  var $progressFill = document.getElementById('progressFill');
-  var $timer = document.getElementById('timer');
-  var $attempts = document.getElementById('attempts');
-  var $misses = document.getElementById('misses');
-  var $msg = document.getElementById('msg');
-  var $overlay = document.getElementById('overlay');
-  var $winTitle = document.getElementById('winTitle');
-  var $winMsg = document.getElementById('winMsg');
-  var $winStats = document.getElementById('winStats');
+  function byId(id) { return document.getElementById(id); }
+  var $sub = byId('sub');
+  var $tabFind = byId('tab-find'), $tabTravel = byId('tab-travel');
+  var $paneFind = byId('pane-find'), $paneTravel = byId('pane-travel');
+  var $controlsFind = byId('controls-find'), $controlsTravel = byId('controls-travel');
+  var $msg = byId('msg'), $overlay = byId('overlay');
+  var $winTitle = byId('winTitle'), $winMsg = byId('winMsg'), $winStats = byId('winStats');
+  var $targetLine = byId('targetLine'), $targetName = byId('targetName');
+  var $progress = byId('progress'), $progressFill = byId('progressFill');
+  var $timer = byId('timer'), $attempts = byId('attempts'), $misses = byId('misses');
+  var $fromName = byId('fromName'), $toName = byId('toName');
+  var $crossings = byId('crossings'), $fewest = byId('fewest');
+  var $wrongTurns = byId('wrongTurns'), $perfectTrips = byId('perfectTrips');
 
+  var active = 'find';
+  var msgs = { find: { text: '', kind: '' }, travel: { text: '', kind: '' } };
+
+  // ------------------------------------------------------------------ map
   // DC is a district, not one of the 50 states, and far too small to click.
   var dc = layer.querySelector('[data-code="DC"]');
   if (dc) layer.removeChild(dc);
@@ -200,22 +276,6 @@
     layer.appendChild(el);
   });
 
-  var idx = 0;
-  var found = 0;
-  var revealed = 0;
-  var attempts = 0;
-  var misses = 0;
-  var started = false;
-  var startTime = 0;
-  var timerId = null;
-  var gameOver = false;
-  var celebrating = false;
-  var celebrateStop = null;
-  var hintTimer = null;
-  var hintCode = null;
-
-  function current() { return ORDER[idx] || null; }
-
   function randomColor() {
     var hue = Math.floor(Math.random() * 360);
     var sat = 58 + Math.floor(Math.random() * 18);
@@ -224,136 +284,51 @@
   }
 
   function paintStates() {
-    ORDER.forEach(function (code) {
+    CODES.forEach(function (code) {
       if (els[code]) els[code].style.fill = randomColor();
     });
   }
 
-  function setMsg(text, kind) {
-    $msg.textContent = text;
-    $msg.className = 'msg ' + (kind || '');
+  // Strip every transient class so a game can re-draw itself from its own data.
+  function clearTransient() {
+    CODES.forEach(function (code) {
+      if (els[code]) els[code].setAttribute('class', 'state');
+    });
   }
 
-  function fmtMs(ms) { return Math.floor(ms / 1000) + 's'; }
-  function startTimer() {
-    if (timerId) return;
-    startTime = Date.now();
-    timerId = setInterval(function () { $timer.textContent = fmtMs(Date.now() - startTime); }, 100);
-  }
-  function stopTimer() {
-    if (timerId) { clearInterval(timerId); timerId = null; }
-    if (startTime) $timer.textContent = fmtMs(Date.now() - startTime);
+  function renderMsg() {
+    var m = msgs[active];
+    $msg.textContent = m.text;
+    $msg.className = 'msg ' + m.kind;
   }
 
-  function updateHud() {
-    var covered = found + revealed;
-    $progress.textContent = covered + ' / ' + TOTAL;
-    $progressFill.style.width = (covered / TOTAL * 100) + '%';
-    var code = current();
-    if (code) {
-      $targetLine.classList.remove('done');
-      $targetName.textContent = NAMES[code];
-    } else {
-      $targetLine.classList.add('done');
-      $targetName.textContent = 'All 50 found!';
-    }
+  function setMsgFor(game, text, kind) {
+    msgs[game] = { text: text, kind: kind || '' };
+    if (game === active) renderMsg();
   }
 
-  function cancelHint() {
-    if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
-    hintCode = null;
-  }
+  function setMsg(text, kind) { setMsgFor(active, text, kind); }
 
-  function markFound(code) {
-    cancelHint();
+  function flashMiss(code) {
     var el = els[code];
-    if (el) {
-      el.classList.remove('hint');
-      el.classList.add('found');
-      var r = el.getBoundingClientRect();
-      burst(r.left + r.width / 2, r.top + r.height / 2, 34);
+    if (!el) return;
+    el.classList.add('miss');
+    setTimeout(function () { el.classList.remove('miss'); }, 560);
+  }
+
+  function shuffled(list) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var swap = a[i]; a[i] = a[j]; a[j] = swap;
     }
-    found++;
-    idx++;
-    setMsg('Correct — ' + NAMES[code] + '!', 'ok');
-    updateHud();
-    if (found + revealed >= TOTAL) finish();
+    return a;
   }
 
-  function markSkipped(code) {
-    var el = els[code];
-    if (el) {
-      el.classList.remove('hint');
-      el.classList.add('skipped');
-    }
-    revealed++;
-    idx++;
-    setMsg(NAMES[code] + ' was revealed in orange.', '');
-    updateHud();
-    if (found + revealed >= TOTAL) finish();
-  }
+  function plural(n) { return n === 1 ? '' : 's'; }
 
-  function handleClick(code) {
-    if (gameOver || !code || !NAMES[code]) return;
-    if (hintCode === code) cancelHint();
-    if (!started) { started = true; startTimer(); }
-    attempts++;
-    $attempts.textContent = attempts;
-
-    if (code === current()) { markFound(code); return; }
-
-    misses++;
-    $misses.textContent = misses;
-    var el = els[code];
-    if (el) {
-      el.classList.add('miss');
-      setTimeout(function () { el.classList.remove('miss'); }, 560);
-    }
-    setMsg('That is ' + NAMES[code] + ' — find ' + NAMES[current()] + '.', 'bad');
-  }
-
-  layer.addEventListener('click', function (e) {
-    var p = e.target.closest('.state');
-    if (p) handleClick(p.getAttribute('data-code'));
-  });
-
-  function reveal() {
-    if (gameOver || hintCode) return;
-    var code = current();
-    if (!code) return;
-    if (!started) { started = true; startTimer(); }
-    var el = els[code];
-    if (el) el.classList.add('hint');
-    hintCode = code;
-    setMsg(NAMES[code] + ' is flashing on the map.', 'ok');
-    hintTimer = setTimeout(function () {
-      hintTimer = null;
-      hintCode = null;
-      markSkipped(code);
-    }, 2500);
-  }
-
-  function finish() {
-    gameOver = true;
-    stopTimer();
-    cancelHint();
-    setMsg('All 50 states found! 🎉', 'ok');
-    celebrate();
-    var perfect = revealed === 0 && misses === 0;
-    setTimeout(function () {
-      $winTitle.textContent = perfect ? 'Perfect run!' : 'All 50 states found!';
-      $winMsg.textContent = revealed === 0
-        ? 'You found every state.'
-        : 'You found ' + found + ' and revealed ' + revealed + '.';
-      var line = 'Time: ' + $timer.textContent + '   •   Attempts: ' + attempts + '   •   Misses: ' + misses;
-      if (revealed) line += '   •   Revealed: ' + revealed;
-      $winStats.textContent = line;
-      $overlay.classList.add('show');
-    }, 900);
-  }
-
-  // Confetti
-  var canvas = document.getElementById('confetti');
+  // ------------------------------------------------------------- confetti
+  var canvas = byId('confetti');
   var ctx = canvas.getContext('2d');
   var width = 0, height = 0;
   var particles = [];
@@ -410,6 +385,8 @@
     celebrating = false;
     if (celebrateStop) { clearInterval(celebrateStop); celebrateStop = null; }
   }
+  var celebrating = false;
+  var celebrateStop = null;
   function celebrate() {
     burst(width / 2, height * 0.35, 180);
     celebrating = true;
@@ -422,39 +399,394 @@
     }, 300);
   }
 
-  function resetGame() {
-    cancelHint();
-    stopConfetti();
-    stopCelebrationRain();
-    stopTimer();
-    gameOver = false;
-    started = false;
-    idx = 0;
-    found = 0;
-    revealed = 0;
-    attempts = 0;
-    misses = 0;
-    startTime = 0;
-    ORDER = shuffled(CODES);
-    $attempts.textContent = '0';
-    $misses.textContent = '0';
-    $timer.textContent = '0s';
-    setMsg('', '');
+  // ------------------------------------------------- game 1: find the state
+  var found = {};
+  var skipped = {};
+  var findAttempts = 0;
+  var findMisses = 0;
+  var findOrder = [];
+  var findIdx = 0;
+  var findOver = false;
+  var findStarted = false;
+  var findElapsed = 0;
+  var findClock = 0;
+  var findTimerId = null;
+  var findHintTimer = null;
+  var findHintCode = null;
+
+  function findCurrent() { return findOrder[findIdx] || null; }
+  function findCovered() { return Object.keys(found).length + Object.keys(skipped).length; }
+  function findRevealed() { return Object.keys(skipped).length; }
+  function findFmt(ms) { return Math.floor(ms / 1000) + 's'; }
+  function findNow() { return findElapsed + (findClock ? Date.now() - findClock : 0); }
+  function findTickClock() { $timer.textContent = findFmt(findNow()); }
+  function findRunClock() {
+    if (findClock) return;
+    findClock = Date.now();
+    findTimerId = setInterval(findTickClock, 100);
+    findTickClock();
+  }
+  function findHoldClock() {
+    if (!findClock) return;
+    findElapsed += Date.now() - findClock;
+    findClock = 0;
+    clearInterval(findTimerId);
+    findTimerId = null;
+    findTickClock();
+  }
+  function findCancelHint() {
+    if (findHintTimer) { clearTimeout(findHintTimer); findHintTimer = null; }
+    findHintCode = null;
+  }
+  function findHud() {
+    $progress.textContent = findCovered() + ' / ' + TOTAL;
+    $progressFill.style.width = (findCovered() / TOTAL * 100) + '%';
+    $attempts.textContent = findAttempts;
+    $misses.textContent = findMisses;
+    var code = findCurrent();
+    if (code) {
+      $targetLine.classList.remove('done');
+      $targetName.textContent = NAMES[code];
+    } else {
+      $targetLine.classList.add('done');
+      $targetName.textContent = 'All 50 found!';
+    }
+  }
+  function findRender() {
     CODES.forEach(function (code) {
-      if (els[code]) els[code].classList.remove('found', 'skipped', 'miss', 'hint');
+      var el = els[code];
+      if (!el) return;
+      if (found[code]) el.setAttribute('class', 'state found');
+      else if (skipped[code]) el.setAttribute('class', 'state skipped');
     });
+    findHud();
+  }
+  function findMarkFound(code) {
+    findCancelHint();
+    var el = els[code];
+    if (el) {
+      el.setAttribute('class', 'state found');
+      var r = el.getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + r.height / 2, 34);
+    }
+    found[code] = true;
+    findIdx++;
+    setMsg('Correct — ' + NAMES[code] + '!', 'ok');
+    findHud();
+    if (findCovered() >= TOTAL) findFinish();
+  }
+  function findMarkSkipped(code) {
+    var el = els[code];
+    if (el) el.setAttribute('class', 'state skipped');
+    skipped[code] = true;
+    findIdx++;
+    setMsg(NAMES[code] + ' was revealed in orange.', '');
+    findHud();
+    if (findCovered() >= TOTAL) findFinish();
+  }
+  function findClick(code) {
+    if (findOver || !code || !NAMES[code]) return;
+    if (findHintCode === code) findCancelHint();
+    if (!findStarted) { findStarted = true; findRunClock(); }
+    findAttempts++;
+    if (code === findCurrent()) { findMarkFound(code); return; }
+    findMisses++;
+    flashMiss(code);
+    setMsg('That is ' + NAMES[code] + ' — find ' + NAMES[findCurrent()] + '.', 'bad');
+    findHud();
+  }
+  function findShowOne() {
+    if (findOver || findHintCode) return;
+    var code = findCurrent();
+    if (!code) return;
+    if (!findStarted) { findStarted = true; findRunClock(); }
+    if (els[code]) els[code].classList.add('hint');
+    findHintCode = code;
+    setMsg(NAMES[code] + ' is flashing on the map.', 'ok');
+    findHintTimer = setTimeout(function () {
+      findHintTimer = null;
+      findHintCode = null;
+      findMarkSkipped(code);
+    }, 2500);
+  }
+  function findFinish() {
+    findOver = true;
+    findHoldClock();
+    findCancelHint();
+    setMsg('All 50 states found! 🎉', 'ok');
+    celebrate();
+    var revealed = findRevealed();
+    var perfect = revealed === 0 && findMisses === 0;
+    setTimeout(function () {
+      $winTitle.textContent = perfect ? 'Perfect run!' : 'All 50 states found!';
+      $winMsg.textContent = revealed === 0
+        ? 'You found every state.'
+        : 'You found ' + Object.keys(found).length + ' and revealed ' + revealed + '.';
+      var line = 'Time: ' + $timer.textContent + '   •   Attempts: ' + findAttempts + '   •   Misses: ' + findMisses;
+      if (revealed) line += '   •   Revealed: ' + revealed;
+      $winStats.textContent = line;
+      $overlay.classList.add('show');
+    }, 900);
+  }
+  function findReset() {
+    findCancelHint();
+    findHoldClock();
+    findElapsed = 0;
+    findOver = false;
+    findStarted = false;
+    found = {};
+    skipped = {};
+    findAttempts = 0;
+    findMisses = 0;
+    findIdx = 0;
+    findOrder = shuffled(CODES);
     $overlay.classList.remove('show');
+    $timer.textContent = '0s';
+    clearTransient();
     paintStates();
-    updateHud();
+    findRender();
+    setMsgFor('find', 'Find ' + NAMES[findOrder[0]] + '.', '');
   }
 
-  document.getElementById('btnAgain').addEventListener('click', resetGame);
-  document.getElementById('btnWinAgain').addEventListener('click', resetGame);
-  document.getElementById('btnReveal').addEventListener('click', reveal);
-  $overlay.addEventListener('click', function (e) { if (e.target === $overlay) resetGame(); });
+  // ----------------------------------------------------- game 2: travel
+  var trip = null;
+  var route = [];
+  var wrongTurns = 0;
+  var tripsDone = 0;
+  var perfectTrips = 0;
+  var tripCounted = false;
+  var tripWasPerfect = false;
+  var solved = false;
+  var showingBest = false;
 
+  // Fewest crossings between two states: breadth-first search over the borders.
+  function fewestRoute(from, to) {
+    var queue = [from];
+    var parent = {};
+    var seen = {};
+    seen[from] = true;
+    while (queue.length) {
+      var cur = queue.shift();
+      if (cur === to) break;
+      var neighbours = BORDERS[cur] || [];
+      for (var i = 0; i < neighbours.length; i++) {
+        var n = neighbours[i];
+        if (!seen[n]) { seen[n] = true; parent[n] = cur; queue.push(n); }
+      }
+    }
+    if (!seen[to]) return null;
+    var out = [to];
+    while (out[0] !== from) out.unshift(parent[out[0]]);
+    return out;
+  }
+
+  function pickTrip() {
+    var i, a, b, best;
+    for (i = 0; i < 400; i++) {
+      a = CONTIG[Math.floor(Math.random() * CONTIG.length)];
+      b = CONTIG[Math.floor(Math.random() * CONTIG.length)];
+      if (a === b) continue;
+      if (trip && ((a === trip.from && b === trip.to) || (a === trip.to && b === trip.from))) continue;
+      best = fewestRoute(a, b);
+      if (best && best.length - 1 >= 3) return { from: a, to: b, best: best.length - 1, bestPath: best };
+    }
+    a = CONTIG[0];
+    b = CONTIG[1];
+    best = fewestRoute(a, b) || [a, b];
+    return { from: a, to: b, best: best.length - 1, bestPath: best };
+  }
+
+  function travelHud() {
+    $fromName.textContent = trip ? NAMES[trip.from] : '–';
+    $toName.textContent = trip ? NAMES[trip.to] : '–';
+    $crossings.textContent = route.length ? route.length - 1 : 0;
+    $fewest.textContent = (trip && solved) ? trip.best : '?';
+    $wrongTurns.textContent = wrongTurns;
+    $perfectTrips.textContent = perfectTrips + ' / ' + tripsDone;
+  }
+
+  function travelRender() {
+    NO_BORDERS.forEach(function (code) {
+      if (els[code]) els[code].classList.add('off');
+    });
+    if (!trip) return;
+    var shown = showingBest ? trip.bestPath : route;
+    shown.forEach(function (code) {
+      if (els[code]) els[code].classList.add(showingBest ? 'best' : 'onpath');
+    });
+    if (els[trip.from]) els[trip.from].classList.add('start');
+    if (els[trip.to]) els[trip.to].classList.add('dest');
+    if (!showingBest) {
+      var here = route[route.length - 1];
+      if (els[here]) els[here].classList.add('cur');
+    }
+  }
+
+  function travelNew() {
+    trip = pickTrip();
+    route = [trip.from];
+    wrongTurns = 0;
+    solved = false;
+    showingBest = false;
+    tripCounted = false;
+    tripWasPerfect = false;
+    clearTransient();
+    travelRender();
+    travelHud();
+    setMsgFor('travel', 'You are in ' + NAMES[trip.from] + '. Click a state that touches it to move.', '');
+  }
+
+  function travelScore(perfect) {
+    if (!tripCounted) {
+      tripCounted = true;
+      tripWasPerfect = perfect;
+      tripsDone++;
+      if (perfect) perfectTrips++;
+    }
+    travelHud();
+  }
+
+  function travelArrive() {
+    solved = true;
+    travelRender();
+    var n = route.length - 1;
+    if (n === trip.best) {
+      travelScore(true);
+      setMsg('Perfect route! ' + n + ' crossing' + plural(n) + ' — the fewest possible.', 'ok');
+      var el = els[trip.to];
+      if (el) {
+        var r = el.getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + r.height / 2, 120);
+      }
+    } else {
+      travelScore(false);
+      setMsg('You made it in ' + n + ' crossings. The fewest possible is ' + trip.best + ' — try Clear Route to beat it.', 'bad');
+    }
+    travelHud();
+  }
+
+  function travelClick(code) {
+    if (!trip || solved || !BORDERS[code]) return;
+    var here = route[route.length - 1];
+    if (code === here) return;
+    if (route.length > 1 && code === route[route.length - 2]) {
+      route.pop();
+      travelRender();
+      travelHud();
+      var back = route.length - 1;
+      setMsg('Back in ' + NAMES[code] + '. ' + back + ' crossing' + plural(back) + ' so far.', '');
+      return;
+    }
+    if (BORDERS[here].indexOf(code) === -1) {
+      wrongTurns++;
+      flashMiss(code);
+      travelHud();
+      setMsg(NAMES[code] + ' does not touch ' + NAMES[here] + '.', 'bad');
+      return;
+    }
+    route.push(code);
+    if (code === trip.to) { travelArrive(); return; }
+    travelRender();
+    travelHud();
+    var n = route.length - 1;
+    setMsg('Now in ' + NAMES[code] + ' (' + n + ' crossing' + plural(n) + '). Click a state that touches it.', '');
+  }
+
+  function travelClear() {
+    if (!trip) return;
+    if (tripCounted) {
+      tripsDone--;
+      if (tripWasPerfect) perfectTrips--;
+      tripCounted = false;
+      tripWasPerfect = false;
+    }
+    route = [trip.from];
+    solved = false;
+    showingBest = false;
+    clearTransient();
+    travelRender();
+    travelHud();
+    setMsg('Route cleared. You are in ' + NAMES[trip.from] + '.', '');
+  }
+
+  function travelShowBest() {
+    if (!trip || showingBest) return;
+    if (!tripCounted) {
+      tripCounted = true;
+      tripWasPerfect = false;
+      tripsDone++;
+    }
+    showingBest = true;
+    solved = true;
+    clearTransient();
+    travelRender();
+    travelHud();
+    setMsg('Best route: ' + trip.bestPath.map(function (c) { return NAMES[c]; }).join(' → ') +
+      ' (' + trip.best + ' crossing' + plural(trip.best) + ').', 'ok');
+  }
+
+  // ------------------------------------------------------------------ tabs
+  function setGame(name) {
+    if (name === active) return;
+    active = name;
+    findHoldClock();
+    findCancelHint();
+    clearTransient();
+    if (name === 'travel') {
+      $tabFind.classList.remove('active');
+      $tabFind.setAttribute('aria-selected', 'false');
+      $tabTravel.classList.add('active');
+      $tabTravel.setAttribute('aria-selected', 'true');
+      $paneFind.classList.add('hidden');
+      $paneTravel.classList.remove('hidden');
+      $controlsFind.classList.add('hidden');
+      $controlsTravel.classList.remove('hidden');
+      $sub.textContent = 'Hop from state to state. Fewest border crossings wins.';
+      $overlay.classList.remove('show');
+      if (trip) { travelRender(); travelHud(); } else { travelNew(); }
+    } else {
+      $tabTravel.classList.remove('active');
+      $tabTravel.setAttribute('aria-selected', 'false');
+      $tabFind.classList.add('active');
+      $tabFind.setAttribute('aria-selected', 'true');
+      $paneTravel.classList.add('hidden');
+      $paneFind.classList.remove('hidden');
+      $controlsTravel.classList.add('hidden');
+      $controlsFind.classList.remove('hidden');
+      $sub.textContent = 'Click the state that matches the name below';
+      findRender();
+      if (findStarted && !findOver) findRunClock();
+    }
+    renderMsg();
+  }
+
+  // ---------------------------------------------------------------- wiring
+  layer.addEventListener('click', function (e) {
+    var p = e.target.closest('.state');
+    if (!p) return;
+    var code = p.getAttribute('data-code');
+    if (active === 'find') findClick(code); else travelClick(code);
+  });
+
+  $tabFind.addEventListener('click', function () { setGame('find'); });
+  $tabTravel.addEventListener('click', function () { setGame('travel'); });
+  byId('btnReveal').addEventListener('click', findShowOne);
+  byId('btnAgain').addEventListener('click', findReset);
+  byId('btnWinAgain').addEventListener('click', findReset);
+  byId('btnClear').addEventListener('click', travelClear);
+  byId('btnBest').addEventListener('click', travelShowBest);
+  byId('btnNewTrip').addEventListener('click', travelNew);
+  $overlay.addEventListener('click', function (e) {
+    if (e.target === $overlay && active === 'find') findReset();
+  });
+
+  findOrder = shuffled(CODES);
   paintStates();
-  updateHud();
+  findRender();
+  msgs.find = { text: 'Find ' + NAMES[findOrder[0]] + '.', kind: '' };
+  msgs.travel = { text: 'Press New Trip to plan a route.', kind: '' };
+  travelHud();
+  renderMsg();
 })();
 </script>
 </body>
