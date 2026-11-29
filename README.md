@@ -1,10 +1,9 @@
+# Welcome to Geomap
+
 ## What is Geomap?
 
 Geomap is the ultimate web-based geography game where you can learn about geography across the world.
 From political borders, climate, bodies of water, mountain ranges, and even travelling between borders. This game will have you very experienced in once you start playing it.
-
-
-# Welcome to Geomap
 
 ## Minigames
 
