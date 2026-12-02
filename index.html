@@ -18,22 +18,28 @@
   .tab.active { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14); }
   .sub { font-size: 13px; color: #64748b; }
   .pane { display: flex; flex-direction: column; gap: 0; }
-  .target { margin-top: 6px; font-size: 12.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
+  .panehead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+  .target { font-size: 12.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
   .target b { margin-left: 8px; font-size: 22px; font-weight: 800; letter-spacing: -0.3px; text-transform: none; color: var(--accent); }
   .target b + .arrow { margin: 0 2px 0 8px; }
   .target .arrow { font-weight: 800; color: #94a3b8; }
   .target.done b { color: var(--success); }
+  .seg { display: flex; gap: 3px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 10px; padding: 3px; }
+  .segbtn { appearance: none; border: none; background: transparent; border-radius: 7px; padding: 5px 12px; font-size: 12.5px; font-weight: 800; color: #64748b; cursor: pointer; transition: color 0.18s, background 0.18s, box-shadow 0.18s; }
+  .segbtn:hover { color: var(--ink); }
+  .segbtn.active { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14); }
   .bar { display: flex; gap: 12px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
   .stat { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 6px 12px; font-size: 13px; font-weight: 800; color: #475569; }
   .stat b { color: var(--ink); }
   .progressbar { margin-top: 9px; height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
   .progressbar i { display: block; width: 0; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #22d3ee, #2563eb); transition: width 0.25s ease; }
   main { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; overflow: hidden; }
-  .map-wrap { position: relative; width: min(980px, 95vw); flex: 1 1 auto; max-height: 64vh; min-height: 280px; box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.28); border-radius: 16px; border: 1px solid #cbd5e1; background: #fff; overflow: hidden; }
+  .map-wrap { position: relative; width: min(980px, 95vw); flex: 1 1 auto; max-height: 62vh; min-height: 260px; box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.28); border-radius: 16px; border: 1px solid #cbd5e1; background: #fff; overflow: hidden; }
   svg { width: 100%; height: 100%; display: block; }
   .state { stroke: #ffffff; stroke-width: 1.25; stroke-linejoin: round; transition: fill 0.16s, filter 0.16s, transform 0.16s; transform-origin: 50% 50%; cursor: pointer; }
   .state:hover { filter: brightness(1.14) saturate(1.15); stroke: #475569; stroke-width: 1.6; }
   .state.hint { stroke: var(--warning); stroke-width: 3; animation: pulse 0.7s ease-in-out infinite alternate; }
+  .state.blank { fill: #ffffff !important; stroke: #ffffff; pointer-events: none; }
   .state.miss { fill: #ef4444 !important; stroke: #b91c1c; animation: miss 0.55s ease; }
   .state.found { fill: var(--success) !important; stroke: #14532d; pointer-events: none; }
   .state.skipped { fill: var(--warning) !important; stroke: #b45309; pointer-events: none; }
@@ -43,14 +49,20 @@
   .state.dest { fill: var(--goal) !important; stroke: #4c1d95; }
   .state.cur { filter: drop-shadow(0 0 6px rgba(15, 23, 42, 0.85)); }
   .state.off { fill: #e2e8f0 !important; stroke: #f1f5f9; pointer-events: none; }
+  .state.ask { fill: var(--accent) !important; stroke: #1e3a8a; stroke-width: 2.5; animation: ask 1s ease-in-out infinite alternate; }
+  .no-click .state { cursor: default; }
   @keyframes miss {
     0% { transform: scale(1); } 25% { transform: scale(1.06); }
     50% { transform: scale(0.94); } 75% { transform: scale(1.03); } 100% { transform: scale(1); }
   }
   @keyframes pulse { from { filter: brightness(1); } to { filter: brightness(1.3) saturate(1.35); } }
+  @keyframes ask { from { filter: brightness(0.8); } to { filter: brightness(1.4); } }
   canvas#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
   .msg { margin-top: 12px; font-size: 15px; font-weight: 700; color: #475569; min-height: 22px; max-width: 900px; text-align: center; transition: color 0.2s; }
   .msg.ok { color: var(--success); } .msg.bad { color: #ef4444; }
+  .typebar { margin-top: 10px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .typebar input { width: min(320px, 58vw); padding: 11px 14px; font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); background: var(--panel); border: 1px solid #cbd5e1; border-radius: 10px; outline: none; transition: border-color 0.18s, box-shadow 0.18s; }
+  .typebar input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
   .controls { margin-top: 10px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   button { appearance: none; border-radius: 10px; padding: 10px 20px; font-size: 14px; font-weight: 800; cursor: pointer; background: var(--panel); border: 1px solid #cbd5e1; color: var(--ink); transition: all 0.18s; }
   button:hover { border-color: #94a3b8; background: #f8fafc; }
@@ -76,7 +88,13 @@
   </div>
   <div class="sub" id="sub">Click the state that matches the name below</div>
   <div class="pane" id="pane-find">
-    <div class="target" id="targetLine" aria-live="polite">Find <b id="targetName">Alabama</b></div>
+    <div class="panehead">
+      <div class="target" id="targetLine" aria-live="polite"><span id="targetLead">Find</span> <b id="targetName">Alabama</b></div>
+      <div class="seg" id="diff-find" role="group" aria-label="Find the State difficulty">
+        <button type="button" class="segbtn active" data-diff="classic">Classic</button>
+        <button type="button" class="segbtn" data-diff="hard">Hard</button>
+      </div>
+    </div>
     <div class="bar">
       <div class="stat">Progress <b id="progress">0 / 50</b></div>
       <div class="stat">Time <b id="timer">0s</b></div>
@@ -86,7 +104,13 @@
     <div class="progressbar"><i id="progressFill"></i></div>
   </div>
   <div class="pane hidden" id="pane-travel">
-    <div class="target">Travel <b id="fromName">–</b> <span class="arrow">→</span> <b id="toName">–</b></div>
+    <div class="panehead">
+      <div class="target">Travel <b id="fromName">–</b> <span class="arrow">→</span> <b id="toName">–</b></div>
+      <div class="seg" id="diff-travel" role="group" aria-label="Travel difficulty">
+        <button type="button" class="segbtn active" data-diff="classic">Classic</button>
+        <button type="button" class="segbtn" data-diff="hard">Hard</button>
+      </div>
+    </div>
     <div class="bar">
       <div class="stat">Crossings <b id="crossings">0</b></div>
       <div class="stat">Fewest possible <b id="fewest">?</b></div>
@@ -156,9 +180,17 @@
     <div class="map-credit">Map: Blank US Map (states only) — Wikimedia Commons (CC0)</div>
   </div>
   <div class="msg" id="msg" aria-live="polite"></div>
+  <div class="typebar hidden" id="typebar-find">
+    <input id="input-find" type="text" placeholder="Type the state name…" autocomplete="off" spellcheck="false" aria-label="Type the state name" />
+    <button id="btnSubmitFind" type="button" class="primary">Submit</button>
+  </div>
   <div class="controls" id="controls-find">
     <button id="btnReveal" type="button">Show Me This One</button>
     <button id="btnAgain" type="button" class="primary">Restart</button>
+  </div>
+  <div class="typebar hidden" id="typebar-travel">
+    <input id="input-travel" type="text" placeholder="Type the next state…" autocomplete="off" spellcheck="false" aria-label="Type the next state" />
+    <button id="btnSubmitTravel" type="button" class="primary">Go</button>
   </div>
   <div class="controls hidden" id="controls-travel">
     <button id="btnClear" type="button">Clear Route</button>
@@ -239,6 +271,14 @@
   var NO_BORDERS = ['AK', 'HI'];         // no land borders, so they sit out the travel game
   var TOTAL = CODES.length;
 
+  // Loose name matching: ignore case, punctuation and extra spaces.
+  function normalizeName(text) {
+    return String(text == null ? '' : text).toLowerCase().split(/[^a-z]+/).join(' ').trim();
+  }
+
+  var CODE_BY_NAME = {};
+  CODES.forEach(function (code) { CODE_BY_NAME[normalizeName(NAMES[code])] = code; });
+
   var layer = document.getElementById('statesLayer');
   var els = {};
 
@@ -247,14 +287,18 @@
   var $tabFind = byId('tab-find'), $tabTravel = byId('tab-travel');
   var $paneFind = byId('pane-find'), $paneTravel = byId('pane-travel');
   var $controlsFind = byId('controls-find'), $controlsTravel = byId('controls-travel');
+  var $typeFind = byId('typebar-find'), $typeTravel = byId('typebar-travel');
+  var $inputFind = byId('input-find'), $inputTravel = byId('input-travel');
+  var $segFind = byId('diff-find'), $segTravel = byId('diff-travel');
   var $msg = byId('msg'), $overlay = byId('overlay');
   var $winTitle = byId('winTitle'), $winMsg = byId('winMsg'), $winStats = byId('winStats');
-  var $targetLine = byId('targetLine'), $targetName = byId('targetName');
+  var $targetLine = byId('targetLine'), $targetLead = byId('targetLead'), $targetName = byId('targetName');
   var $progress = byId('progress'), $progressFill = byId('progressFill');
   var $timer = byId('timer'), $attempts = byId('attempts'), $misses = byId('misses');
   var $fromName = byId('fromName'), $toName = byId('toName');
   var $crossings = byId('crossings'), $fewest = byId('fewest');
   var $wrongTurns = byId('wrongTurns'), $perfectTrips = byId('perfectTrips');
+  var $revealBtn = byId('btnReveal');
 
   var active = 'find';
   var msgs = { find: { text: '', kind: '' }, travel: { text: '', kind: '' } };
@@ -327,6 +371,11 @@
 
   function plural(n) { return n === 1 ? '' : 's'; }
 
+  function typed(text) {
+    // Tidies raw input for the message when it is not a state name.
+    return String(text == null ? '' : text).trim().slice(0, 40);
+  }
+
   // ------------------------------------------------------------- confetti
   var canvas = byId('confetti');
   var ctx = canvas.getContext('2d');
@@ -334,6 +383,8 @@
   var particles = [];
   var rafId = null;
   var running = false;
+  var celebrating = false;
+  var celebrateStop = null;
   function resize() { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; }
   window.addEventListener('resize', resize);
   resize();
@@ -385,8 +436,6 @@
     celebrating = false;
     if (celebrateStop) { clearInterval(celebrateStop); celebrateStop = null; }
   }
-  var celebrating = false;
-  var celebrateStop = null;
   function celebrate() {
     burst(width / 2, height * 0.35, 180);
     celebrating = true;
@@ -400,6 +449,7 @@
   }
 
   // ------------------------------------------------- game 1: find the state
+  var findDiff = 'classic';
   var found = {};
   var skipped = {};
   var findAttempts = 0;
@@ -414,6 +464,7 @@
   var findHintTimer = null;
   var findHintCode = null;
 
+  function findHard() { return findDiff === 'hard'; }
   function findCurrent() { return findOrder[findIdx] || null; }
   function findCovered() { return Object.keys(found).length + Object.keys(skipped).length; }
   function findRevealed() { return Object.keys(skipped).length; }
@@ -444,50 +495,65 @@
     $attempts.textContent = findAttempts;
     $misses.textContent = findMisses;
     var code = findCurrent();
-    if (code) {
-      $targetLine.classList.remove('done');
-      $targetName.textContent = NAMES[code];
-    } else {
+    if (!code) {
       $targetLine.classList.add('done');
-      $targetName.textContent = 'All 50 found!';
+      $targetLead.textContent = 'All 50 states found!';
+      $targetName.textContent = '';
+      return;
+    }
+    $targetLine.classList.remove('done');
+    if (findHard()) {
+      // Hard mode shows the shape instead of the name.
+      $targetLead.textContent = 'Name the glowing state';
+      $targetName.textContent = '';
+    } else {
+      $targetLead.textContent = 'Find';
+      $targetName.textContent = NAMES[code];
     }
   }
   function findRender() {
     CODES.forEach(function (code) {
       var el = els[code];
       if (!el) return;
-      if (found[code]) el.setAttribute('class', 'state found');
-      else if (skipped[code]) el.setAttribute('class', 'state skipped');
+      el.setAttribute('class', 'state');
+      if (found[code]) el.classList.add('found');
+      else if (skipped[code]) el.classList.add('skipped');
     });
+    if (findHard()) {
+      var ask = findCurrent();
+      if (ask && els[ask]) els[ask].classList.add('ask');
+    }
     findHud();
   }
   function findMarkFound(code) {
     findCancelHint();
     var el = els[code];
     if (el) {
-      el.setAttribute('class', 'state found');
       var r = el.getBoundingClientRect();
       burst(r.left + r.width / 2, r.top + r.height / 2, 34);
     }
     found[code] = true;
     findIdx++;
     setMsg('Correct — ' + NAMES[code] + '!', 'ok');
-    findHud();
+    findRender();
     if (findCovered() >= TOTAL) findFinish();
   }
   function findMarkSkipped(code) {
-    var el = els[code];
-    if (el) el.setAttribute('class', 'state skipped');
     skipped[code] = true;
     findIdx++;
     setMsg(NAMES[code] + ' was revealed in orange.', '');
-    findHud();
+    findRender();
     if (findCovered() >= TOTAL) findFinish();
   }
+  function findStartClockOnce() {
+    if (findStarted) return;
+    findStarted = true;
+    findRunClock();
+  }
   function findClick(code) {
-    if (findOver || !code || !NAMES[code]) return;
+    if (findOver || findHard() || !code || !NAMES[code]) return;
     if (findHintCode === code) findCancelHint();
-    if (!findStarted) { findStarted = true; findRunClock(); }
+    findStartClockOnce();
     findAttempts++;
     if (code === findCurrent()) { findMarkFound(code); return; }
     findMisses++;
@@ -495,11 +561,38 @@
     setMsg('That is ' + NAMES[code] + ' — find ' + NAMES[findCurrent()] + '.', 'bad');
     findHud();
   }
+  function findAnswer(raw) {
+    if (findOver) return;
+    var value = normalizeName(raw);
+    if (!value) return;
+    var code = CODE_BY_NAME[value];
+    if (!code) {
+      setMsg('"' + typed(raw) + '" is not a state name. Try the full name, like New Mexico.', 'bad');
+      return;
+    }
+    if (found[code] || skipped[code]) {
+      setMsg(NAMES[code] + ' is already done.', '');
+      return;
+    }
+    findStartClockOnce();
+    findAttempts++;
+    if (code === findCurrent()) { findMarkFound(code); return; }
+    findMisses++;
+    flashMiss(code);
+    setMsg(NAMES[code] + ' is not the glowing state.', 'bad');
+    findHud();
+  }
   function findShowOne() {
     if (findOver || findHintCode) return;
     var code = findCurrent();
     if (!code) return;
-    if (!findStarted) { findStarted = true; findRunClock(); }
+    findStartClockOnce();
+    if (findHard()) {
+      // The shape is already on screen, so revealing means naming it.
+      findMarkSkipped(code);
+      setMsg('That state is ' + NAMES[code] + '.', 'ok');
+      return;
+    }
     if (els[code]) els[code].classList.add('hint');
     findHintCode = code;
     setMsg(NAMES[code] + ' is flashing on the map.', 'ok');
@@ -542,13 +635,14 @@
     findOrder = shuffled(CODES);
     $overlay.classList.remove('show');
     $timer.textContent = '0s';
-    clearTransient();
-    paintStates();
     findRender();
-    setMsgFor('find', 'Find ' + NAMES[findOrder[0]] + '.', '');
+    setMsgFor('find', findHard()
+      ? 'Hard mode: type the name of the glowing state.'
+      : 'Find ' + NAMES[findOrder[0]] + '.', '');
   }
 
-  // ----------------------------------------------------- game 2: travel
+  // ------------------------------------------------------ game 2: travel
+  var travelDiff = 'classic';
   var trip = null;
   var route = [];
   var wrongTurns = 0;
@@ -558,6 +652,9 @@
   var tripWasPerfect = false;
   var solved = false;
   var showingBest = false;
+  var showRoute = false;
+
+  function travelHard() { return travelDiff === 'hard'; }
 
   // Fewest crossings between two states: breadth-first search over the borders.
   function fewestRoute(from, to) {
@@ -605,11 +702,25 @@
     $perfectTrips.textContent = perfectTrips + ' / ' + tripsDone;
   }
 
+  // Hard travel hides every state except the one you start in and the one you
+  // are going to, until the trip is over.
   function travelRender() {
+    if (!trip) return;
+    CODES.forEach(function (code) {
+      var el = els[code];
+      if (el) el.setAttribute('class', 'state');
+    });
+    if (travelHard() && !showingBest && !showRoute) {
+      CODES.forEach(function (code) {
+        if (code !== trip.from && code !== trip.to && els[code]) els[code].classList.add('blank');
+      });
+      if (els[trip.from]) els[trip.from].classList.add('start');
+      if (els[trip.to]) els[trip.to].classList.add('dest');
+      return;
+    }
     NO_BORDERS.forEach(function (code) {
       if (els[code]) els[code].classList.add('off');
     });
-    if (!trip) return;
     var shown = showingBest ? trip.bestPath : route;
     shown.forEach(function (code) {
       if (els[code]) els[code].classList.add(showingBest ? 'best' : 'onpath');
@@ -628,12 +739,15 @@
     wrongTurns = 0;
     solved = false;
     showingBest = false;
+    showRoute = false;
     tripCounted = false;
     tripWasPerfect = false;
-    clearTransient();
     travelRender();
     travelHud();
-    setMsgFor('travel', 'You are in ' + NAMES[trip.from] + '. Click a state that touches it to move.', '');
+    setMsgFor('travel', travelHard()
+      ? 'Hard mode: only ' + NAMES[trip.from] + ' and ' + NAMES[trip.to] + ' are shown. ' +
+        'You are in ' + NAMES[trip.from] + ' — type a state that touches it.'
+      : 'You are in ' + NAMES[trip.from] + '. Click a state that touches it to move.', '');
   }
 
   function travelScore(perfect) {
@@ -648,6 +762,7 @@
 
   function travelArrive() {
     solved = true;
+    showRoute = true;      // light the whole route up as a payoff
     travelRender();
     var n = route.length - 1;
     if (n === trip.best) {
@@ -665,10 +780,12 @@
     travelHud();
   }
 
-  function travelClick(code) {
-    if (!trip || solved || !BORDERS[code]) return;
+  function travelMove(code) {
     var here = route[route.length - 1];
-    if (code === here) return;
+    if (code === here) {
+      setMsg('You are already in ' + NAMES[code] + '.', '');
+      return;
+    }
     if (route.length > 1 && code === route[route.length - 2]) {
       route.pop();
       travelRender();
@@ -689,7 +806,33 @@
     travelRender();
     travelHud();
     var n = route.length - 1;
-    setMsg('Now in ' + NAMES[code] + ' (' + n + ' crossing' + plural(n) + '). Click a state that touches it.', '');
+    setMsg('Now in ' + NAMES[code] + ' (' + n + ' crossing' + plural(n) + '). ' +
+      (travelHard() ? 'Type a state that touches it.' : 'Click a state that touches it.'), '');
+  }
+
+  function travelClick(code) {
+    if (!trip || solved || travelHard() || !BORDERS[code]) return;
+    travelMove(code);
+  }
+
+  function travelType(raw) {
+    if (!trip) return;
+    if (solved) {
+      setMsg('This trip is done — press New Trip or Clear Route.', '');
+      return;
+    }
+    var value = normalizeName(raw);
+    if (!value) return;
+    var code = CODE_BY_NAME[value];
+    if (!code) {
+      setMsg('"' + typed(raw) + '" is not a state name. Try the full name, like New Mexico.', 'bad');
+      return;
+    }
+    if (!BORDERS[code]) {
+      setMsg(NAMES[code] + ' has no land borders, so you cannot drive there.', 'bad');
+      return;
+    }
+    travelMove(code);
   }
 
   function travelClear() {
@@ -703,7 +846,7 @@
     route = [trip.from];
     solved = false;
     showingBest = false;
-    clearTransient();
+    showRoute = false;
     travelRender();
     travelHud();
     setMsg('Route cleared. You are in ' + NAMES[trip.from] + '.', '');
@@ -718,14 +861,78 @@
     }
     showingBest = true;
     solved = true;
-    clearTransient();
     travelRender();
     travelHud();
     setMsg('Best route: ' + trip.bestPath.map(function (c) { return NAMES[c]; }).join(' → ') +
       ' (' + trip.best + ' crossing' + plural(trip.best) + ').', 'ok');
   }
 
-  // ------------------------------------------------------------------ tabs
+  // ------------------------------------------------- difficulties + tabs
+  function setSeg(group, value) {
+    var buttons = group.querySelectorAll('.segbtn');
+    for (var i = 0; i < buttons.length; i++) {
+      var on = buttons[i].getAttribute('data-diff') === value;
+      buttons[i].classList.toggle('active', on);
+      buttons[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  function subText() {
+    if (active === 'find') {
+      return findHard()
+        ? 'Type the name of the state that is glowing on the map'
+        : 'Click the state that matches the name below';
+    }
+    return travelHard()
+      ? 'Hard: only your start and destination are shown — type each state you pass through'
+      : 'Hop from state to state. Fewest border crossings wins.';
+  }
+
+  function syncTyping() {
+    var findTyping = active === 'find' && findHard();
+    var travelTyping = active === 'travel' && travelHard();
+    $typeFind.classList.toggle('hidden', !findTyping);
+    $typeTravel.classList.toggle('hidden', !travelTyping);
+    layer.classList.toggle('no-click', findTyping || travelTyping);
+    if (findTyping) $inputFind.focus();
+    else if (travelTyping) $inputTravel.focus();
+  }
+
+  function setFindDiff(value) {
+    if (findDiff === value) return;
+    findDiff = value;
+    setSeg($segFind, value);
+    $revealBtn.textContent = findHard() ? 'Tell Me the Name' : 'Show Me This One';
+    findCancelHint();
+    clearTransient();
+    findRender();
+    $sub.textContent = subText();
+    syncTyping();
+    if (findOver) setMsgFor('find', 'All 50 states found!', 'ok');
+    else if (findHard()) {
+      setMsgFor('find', findCurrent() ? 'Hard mode: type the name of the glowing state.' : '', '');
+    } else {
+      setMsgFor('find', 'Find ' + NAMES[findCurrent()] + '.', '');
+    }
+  }
+
+  function setTravelDiff(value) {
+    if (travelDiff === value) return;
+    travelDiff = value;
+    setSeg($segTravel, value);
+    clearTransient();
+    travelRender();
+    travelHud();
+    $sub.textContent = subText();
+    syncTyping();
+    if (!trip) return;
+    if (solved) return;
+    setMsg(travelHard()
+      ? 'Hard mode: only ' + NAMES[trip.from] + ' and ' + NAMES[trip.to] + ' are shown. ' +
+        'You are in ' + NAMES[route[route.length - 1]] + ' — type a state that touches it.'
+      : 'You are in ' + NAMES[route[route.length - 1]] + '. Click a state that touches it to move.', '');
+  }
+
   function setGame(name) {
     if (name === active) return;
     active = name;
@@ -741,7 +948,6 @@
       $paneTravel.classList.remove('hidden');
       $controlsFind.classList.add('hidden');
       $controlsTravel.classList.remove('hidden');
-      $sub.textContent = 'Hop from state to state. Fewest border crossings wins.';
       $overlay.classList.remove('show');
       if (trip) { travelRender(); travelHud(); } else { travelNew(); }
     } else {
@@ -753,11 +959,24 @@
       $paneFind.classList.remove('hidden');
       $controlsTravel.classList.add('hidden');
       $controlsFind.classList.remove('hidden');
-      $sub.textContent = 'Click the state that matches the name below';
       findRender();
       if (findStarted && !findOver) findRunClock();
     }
+    $sub.textContent = subText();
+    syncTyping();
     renderMsg();
+  }
+
+  function submitFind() {
+    var value = $inputFind.value;
+    $inputFind.value = '';
+    findAnswer(value);
+  }
+
+  function submitTravel() {
+    var value = $inputTravel.value;
+    $inputTravel.value = '';
+    travelType(value);
   }
 
   // ---------------------------------------------------------------- wiring
@@ -770,6 +989,22 @@
 
   $tabFind.addEventListener('click', function () { setGame('find'); });
   $tabTravel.addEventListener('click', function () { setGame('travel'); });
+  $segFind.addEventListener('click', function (e) {
+    var btn = e.target.closest('.segbtn');
+    if (btn) setFindDiff(btn.getAttribute('data-diff'));
+  });
+  $segTravel.addEventListener('click', function (e) {
+    var btn = e.target.closest('.segbtn');
+    if (btn) setTravelDiff(btn.getAttribute('data-diff'));
+  });
+  byId('btnSubmitFind').addEventListener('click', submitFind);
+  byId('btnSubmitTravel').addEventListener('click', submitTravel);
+  $inputFind.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); submitFind(); }
+  });
+  $inputTravel.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); submitTravel(); }
+  });
   byId('btnReveal').addEventListener('click', findShowOne);
   byId('btnAgain').addEventListener('click', findReset);
   byId('btnWinAgain').addEventListener('click', findReset);
@@ -780,6 +1015,8 @@
     if (e.target === $overlay && active === 'find') findReset();
   });
 
+  setSeg($segFind, findDiff);
+  setSeg($segTravel, travelDiff);
   findOrder = shuffled(CODES);
   paintStates();
   findRender();
