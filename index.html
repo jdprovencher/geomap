@@ -702,8 +702,9 @@
     $perfectTrips.textContent = perfectTrips + ' / ' + tripsDone;
   }
 
-  // Hard travel hides every state except the one you start in and the one you
-  // are going to, until the trip is over.
+  // Hard travel hides every state except the one you start in, the one you are
+  // going to, and the states you have already travelled through. Every state
+  // you type correctly appears on the map as part of your route.
   function travelRender() {
     if (!trip) return;
     CODES.forEach(function (code) {
@@ -712,10 +713,15 @@
     });
     if (travelHard() && !showingBest && !showRoute) {
       CODES.forEach(function (code) {
-        if (code !== trip.from && code !== trip.to && els[code]) els[code].classList.add('blank');
+        var el = els[code];
+        if (!el) return;
+        if (code === trip.from) el.classList.add('start');
+        else if (code === trip.to) el.classList.add('dest');
+        else if (route.indexOf(code) !== -1) el.classList.add('onpath');
+        else el.classList.add('blank');
       });
-      if (els[trip.from]) els[trip.from].classList.add('start');
-      if (els[trip.to]) els[trip.to].classList.add('dest');
+      var here = route[route.length - 1];
+      if (els[here]) els[here].classList.add('cur');
       return;
     }
     NO_BORDERS.forEach(function (code) {
@@ -745,8 +751,8 @@
     travelRender();
     travelHud();
     setMsgFor('travel', travelHard()
-      ? 'Hard mode: only ' + NAMES[trip.from] + ' and ' + NAMES[trip.to] + ' are shown. ' +
-        'You are in ' + NAMES[trip.from] + ' — type a state that touches it.'
+      ? 'Hard mode: only ' + NAMES[trip.from] + ' and ' + NAMES[trip.to] + ' are shown to start. ' +
+        'You are in ' + NAMES[trip.from] + ' — type a state that touches it and it will appear on the map.'
       : 'You are in ' + NAMES[trip.from] + '. Click a state that touches it to move.', '');
   }
 
@@ -807,7 +813,7 @@
     travelHud();
     var n = route.length - 1;
     setMsg('Now in ' + NAMES[code] + ' (' + n + ' crossing' + plural(n) + '). ' +
-      (travelHard() ? 'Type a state that touches it.' : 'Click a state that touches it.'), '');
+      (travelHard() ? 'Type a state that touches it — it will appear on the map.' : 'Click a state that touches it.'), '');
   }
 
   function travelClick(code) {
@@ -884,7 +890,7 @@
         : 'Click the state that matches the name below';
     }
     return travelHard()
-      ? 'Hard: only your start and destination are shown — type each state you pass through'
+      ? 'Hard: your start and destination are shown — type each state you pass through and it appears on the map'
       : 'Hop from state to state. Fewest border crossings wins.';
   }
 
@@ -928,8 +934,8 @@
     if (!trip) return;
     if (solved) return;
     setMsg(travelHard()
-      ? 'Hard mode: only ' + NAMES[trip.from] + ' and ' + NAMES[trip.to] + ' are shown. ' +
-        'You are in ' + NAMES[route[route.length - 1]] + ' — type a state that touches it.'
+      ? 'Hard mode: states you have not travelled through are hidden. ' +
+        'You are in ' + NAMES[route[route.length - 1]] + ' — type a state that touches it and it will appear on the map.'
       : 'You are in ' + NAMES[route[route.length - 1]] + '. Click a state that touches it to move.', '');
   }
 
