@@ -449,7 +449,8 @@
   }
 
   // ------------------------------------------------- game 1: find the state
-  var findDiff = 'classic';
+  // Both minigames share one difficulty selection.
+  var difficulty = 'classic';
   var found = {};
   var skipped = {};
   var findAttempts = 0;
@@ -464,7 +465,7 @@
   var findHintTimer = null;
   var findHintCode = null;
 
-  function findHard() { return findDiff === 'hard'; }
+  function findHard() { return difficulty === 'hard'; }
   function findCurrent() { return findOrder[findIdx] || null; }
   function findCovered() { return Object.keys(found).length + Object.keys(skipped).length; }
   function findRevealed() { return Object.keys(skipped).length; }
@@ -642,7 +643,6 @@
   }
 
   // ------------------------------------------------------ game 2: travel
-  var travelDiff = 'classic';
   var trip = null;
   var route = [];
   var wrongTurns = 0;
@@ -654,7 +654,7 @@
   var showingBest = false;
   var showRoute = false;
 
-  function travelHard() { return travelDiff === 'hard'; }
+  function travelHard() { return difficulty === 'hard'; }
 
   // Fewest crossings between two states: breadth-first search over the borders.
   function fewestRoute(from, to) {
@@ -904,39 +904,32 @@
     else if (travelTyping) $inputTravel.focus();
   }
 
-  function setFindDiff(value) {
-    if (findDiff === value) return;
-    findDiff = value;
+  function setDifficulty(value) {
+    if ((value !== 'classic' && value !== 'hard') || difficulty === value) return;
+    difficulty = value;
     setSeg($segFind, value);
+    setSeg($segTravel, value);
     $revealBtn.textContent = findHard() ? 'Tell Me the Name' : 'Show Me This One';
     findCancelHint();
     clearTransient();
-    findRender();
+    if (active === 'find') findRender();
+    else { travelRender(); travelHud(); }
     $sub.textContent = subText();
     syncTyping();
+
     if (findOver) setMsgFor('find', 'All 50 states found!', 'ok');
     else if (findHard()) {
       setMsgFor('find', findCurrent() ? 'Hard mode: type the name of the glowing state.' : '', '');
-    } else {
+    } else if (findCurrent()) {
       setMsgFor('find', 'Find ' + NAMES[findCurrent()] + '.', '');
     }
-  }
 
-  function setTravelDiff(value) {
-    if (travelDiff === value) return;
-    travelDiff = value;
-    setSeg($segTravel, value);
-    clearTransient();
-    travelRender();
-    travelHud();
-    $sub.textContent = subText();
-    syncTyping();
-    if (!trip) return;
-    if (solved) return;
-    setMsg(travelHard()
-      ? 'Hard mode: states you have not travelled through are hidden. ' +
-        'You are in ' + NAMES[route[route.length - 1]] + ' — type a state that touches it and it will appear on the map.'
-      : 'You are in ' + NAMES[route[route.length - 1]] + '. Click a state that touches it to move.', '');
+    if (trip && !solved) {
+      setMsgFor('travel', travelHard()
+        ? 'Hard mode: states you have not travelled through are hidden. ' +
+          'You are in ' + NAMES[route[route.length - 1]] + ' — type a state that touches it and it will appear on the map.'
+        : 'You are in ' + NAMES[route[route.length - 1]] + '. Click a state that touches it to move.', '');
+    }
   }
 
   function setGame(name) {
@@ -997,11 +990,11 @@
   $tabTravel.addEventListener('click', function () { setGame('travel'); });
   $segFind.addEventListener('click', function (e) {
     var btn = e.target.closest('.segbtn');
-    if (btn) setFindDiff(btn.getAttribute('data-diff'));
+    if (btn) setDifficulty(btn.getAttribute('data-diff'));
   });
   $segTravel.addEventListener('click', function (e) {
     var btn = e.target.closest('.segbtn');
-    if (btn) setTravelDiff(btn.getAttribute('data-diff'));
+    if (btn) setDifficulty(btn.getAttribute('data-diff'));
   });
   byId('btnSubmitFind').addEventListener('click', submitFind);
   byId('btnSubmitTravel').addEventListener('click', submitTravel);
@@ -1021,8 +1014,8 @@
     if (e.target === $overlay && active === 'find') findReset();
   });
 
-  setSeg($segFind, findDiff);
-  setSeg($segTravel, travelDiff);
+  setSeg($segFind, difficulty);
+  setSeg($segTravel, difficulty);
   findOrder = shuffled(CODES);
   paintStates();
   findRender();
