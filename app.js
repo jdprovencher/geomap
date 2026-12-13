@@ -22,6 +22,28 @@
     CODE_BY_NAME[name.replace(/ /g, '')] = code;
   });
 
+  // The five Great Lakes, with the centre of each lake polygon in the
+  // Commons map's coordinate space. Used to tag the anonymous <polygon>
+  // shapes in the embedded SVG.
+  var LAKES = [
+    { code: 'SUP', name: 'Lake Superior', cx: 446.2, cy: 207.5 },
+    { code: 'MIC', name: 'Lake Michigan', cx: 532.8, cy: 460.2 },
+    { code: 'HUR', name: 'Lake Huron', cx: 728.5, cy: 408.1 },
+    { code: 'ERI', name: 'Lake Erie', cx: 785.6, cy: 558.8 },
+    { code: 'ONT', name: 'Lake Ontario', cx: 935.2, cy: 455.2 }
+  ];
+  var LAKE_CODES = LAKES.map(function (lake) { return lake.code; });
+  var LAKE_NAMES = {};
+  var LAKE_CODE_BY_NAME = {};
+  LAKES.forEach(function (lake) {
+    LAKE_NAMES[lake.code] = lake.name;
+    var name = normalizeName(lake.name);                                  // "lake superior"
+    LAKE_CODE_BY_NAME[name] = lake.code;
+    LAKE_CODE_BY_NAME[name.replace(/^lake /, '')] = lake.code;             // "superior"
+    LAKE_CODE_BY_NAME[name.replace(/ /g, '')] = lake.code;                 // "lakesuperior"
+    LAKE_CODE_BY_NAME[name.replace(/^lake /, '').replace(/ /g, '')] = lake.code; // "superior"
+  });
+
   var layer = document.getElementById('statesLayer');
   var els = {};
 
@@ -42,9 +64,23 @@
   var $crossings = byId('crossings'), $fewest = byId('fewest');
   var $wrongTurns = byId('wrongTurns'), $perfectTrips = byId('perfectTrips');
   var $revealBtn = byId('btnReveal');
+  var $tabLakes = byId('tab-lakes');
+  var $paneLakes = byId('pane-lakes');
+  var $controlsLakes = byId('controls-lakes');
+  var $typeLakes = byId('typebar-lakes');
+  var $inputLakes = byId('input-lakes');
+  var $segLakes = byId('diff-lakes');
+  var $map = byId('map'), $lakesWrap = byId('lakesWrap');
+  var $creditStates = byId('credit-states'), $creditLakes = byId('credit-lakes');
+  var $lakeTargetLine = byId('lakeTargetLine');
+  var $lakeTargetLead = byId('lakeTargetLead'), $lakeTargetName = byId('lakeTargetName');
+  var $lakeProgress = byId('lakeProgress'), $lakeProgressFill = byId('lakeProgressFill');
+  var $lakeTimer = byId('lakeTimer');
+  var $lakeAttempts = byId('lakeAttempts'), $lakeMisses = byId('lakeMisses');
+  var $revealLakesBtn = byId('btnRevealLakes');
 
   var active = 'find';
-  var msgs = { find: { text: '', kind: '' }, travel: { text: '', kind: '' } };
+  var msgs = { find: { text: '', kind: '' }, travel: { text: '', kind: '' }, lakes: { text: '', kind: '' } };
 
   // ------------------------------------------------------------------ map
   // DC is a district, not one of the 50 states, and far too small to click.
@@ -62,6 +98,58 @@
     els[el.getAttribute('data-code')] = el;
     layer.appendChild(el);
   });
+
+  // ---------------------------------------------------- Great Lakes map
+  // The Commons SVG is embedded verbatim inside #lakesWrap. Its five lake
+  // polygons share one blue fill, so tag each one by matching its
+  // bounding-box centre to the closest known lake centre.
+  var lakeLayer = $lakesWrap ? $lakesWrap.querySelector('svg') : null;
+  var lakeEls = {};
+
+  function polygonBounds(poly) {
+    var nums = (poly.getAttribute('points') || '').match(/-?\d+(?:\.\d+)?/g) || [];
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (var i = 0; i + 1 < nums.length; i += 2) {
+      var x = parseFloat(nums[i]), y = parseFloat(nums[i + 1]);
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+  }
+
+  var lakeCandidates = [];
+  if (lakeLayer) {
+    var lakePolys = Array.prototype.slice.call(lakeLayer.querySelectorAll('polygon[fill="#A1C6E9"]'));
+    lakePolys.forEach(function (el) {
+      var b = polygonBounds(el);
+      // Lake St. Clair is the small extra body of water between Huron and
+      // Erie; this game only covers the five Great Lakes.
+      if (!(b.width >= 60 && b.height >= 60)) return;
+      var cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+      var best = null, bestDist = Infinity;
+      LAKES.forEach(function (lake) {
+        var dx = cx - lake.cx, dy = cy - lake.cy, dist = dx * dx + dy * dy;
+        if (dist < bestDist) { bestDist = dist; best = lake; }
+      });
+      if (best) lakeCandidates.push({ el: el, lake: best, area: b.width * b.height });
+    });
+    lakeCandidates.sort(function (a, b) { return b.area - a.area; });
+    lakeCandidates.forEach(function (item) {
+      var code = item.lake.code;
+      if (lakeEls[code]) return;
+      lakeEls[code] = item.el;
+      item.el.setAttribute('data-lake', code);
+      item.el.setAttribute('class', 'lake');
+      item.el.setAttribute('role', 'button');
+      item.el.setAttribute('aria-label', item.lake.name);
+    });
+    var missingLakes = LAKE_CODES.filter(function (code) { return !lakeEls[code]; });
+    if (missingLakes.length) {
+      console.error('Great Lakes map: could not tag ' + missingLakes.join(', '));
+    }
+  }
 
   function randomColor() {
     var hue = Math.floor(Math.random() * 360);
@@ -615,6 +703,205 @@
       ' (' + trip.best + ' crossing' + plural(trip.best) + ').', 'ok');
   }
 
+  // ------------------------------------------------- game 3: great lakes
+  var lakeFound = {};
+  var lakeSkipped = {};
+  var lakeAttempts = 0;
+  var lakeMisses = 0;
+  var lakeOrder = [];
+  var lakeIdx = 0;
+  var lakeOver = false;
+  var lakeStarted = false;
+  var lakeElapsed = 0;
+  var lakeClock = 0;
+  var lakeTimerId = null;
+  var lakeHintTimer = null;
+  var lakeHintCode = null;
+
+  function lakeHard() { return difficulty === 'hard'; }
+  function lakeCurrent() { return lakeOrder[lakeIdx] || null; }
+  function lakeCovered() { return Object.keys(lakeFound).length + Object.keys(lakeSkipped).length; }
+  function lakeRevealed() { return Object.keys(lakeSkipped).length; }
+  function lakeFmt(ms) { return Math.floor(ms / 1000) + 's'; }
+  function lakeNow() { return lakeElapsed + (lakeClock ? Date.now() - lakeClock : 0); }
+  function lakeTickClock() { $lakeTimer.textContent = lakeFmt(lakeNow()); }
+  function lakeRunClock() {
+    if (lakeClock) return;
+    lakeClock = Date.now();
+    lakeTimerId = setInterval(lakeTickClock, 100);
+    lakeTickClock();
+  }
+  function lakeHoldClock() {
+    if (!lakeClock) return;
+    lakeElapsed += Date.now() - lakeClock;
+    lakeClock = 0;
+    clearInterval(lakeTimerId);
+    lakeTimerId = null;
+    lakeTickClock();
+  }
+  function lakeCancelHint() {
+    if (lakeHintTimer) { clearTimeout(lakeHintTimer); lakeHintTimer = null; }
+    lakeHintCode = null;
+  }
+  function lakeHud() {
+    $lakeProgress.textContent = lakeCovered() + ' / ' + LAKE_CODES.length;
+    $lakeProgressFill.style.width = (lakeCovered() / LAKE_CODES.length * 100) + '%';
+    $lakeAttempts.textContent = lakeAttempts;
+    $lakeMisses.textContent = lakeMisses;
+    var code = lakeCurrent();
+    if (!code) {
+      $lakeTargetLine.classList.add('done');
+      $lakeTargetLead.textContent = 'All 5 Great Lakes found!';
+      $lakeTargetName.textContent = '';
+      return;
+    }
+    $lakeTargetLine.classList.remove('done');
+    if (lakeHard()) {
+      // Hard mode shows the shape instead of the name.
+      $lakeTargetLead.textContent = 'Name the glowing lake';
+      $lakeTargetName.textContent = '';
+    } else {
+      $lakeTargetLead.textContent = 'Find';
+      $lakeTargetName.textContent = LAKE_NAMES[code];
+    }
+  }
+  function lakeRender() {
+    LAKE_CODES.forEach(function (code) {
+      var el = lakeEls[code];
+      if (!el) return;
+      el.setAttribute('class', 'lake');
+      if (lakeFound[code]) el.classList.add('found');
+      else if (lakeSkipped[code]) el.classList.add('skipped');
+    });
+    if (lakeHard()) {
+      var ask = lakeCurrent();
+      if (ask && lakeEls[ask]) lakeEls[ask].classList.add('ask');
+    }
+    lakeHud();
+  }
+  function flashLakeMiss(code) {
+    var el = lakeEls[code];
+    if (!el) return;
+    el.classList.add('miss');
+    setTimeout(function () { el.classList.remove('miss'); }, 560);
+  }
+  function lakeMarkFound(code) {
+    lakeCancelHint();
+    var el = lakeEls[code];
+    if (el) {
+      var r = el.getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + r.height / 2, 34);
+    }
+    lakeFound[code] = true;
+    lakeIdx++;
+    setMsg('Correct — ' + LAKE_NAMES[code] + '!', 'ok');
+    lakeRender();
+    if (lakeCovered() >= LAKE_CODES.length) lakeFinish();
+  }
+  function lakeMarkSkipped(code) {
+    lakeSkipped[code] = true;
+    lakeIdx++;
+    setMsg(LAKE_NAMES[code] + ' was revealed in orange.', '');
+    lakeRender();
+    if (lakeCovered() >= LAKE_CODES.length) lakeFinish();
+  }
+  function lakeStartClockOnce() {
+    if (lakeStarted) return;
+    lakeStarted = true;
+    lakeRunClock();
+  }
+  function lakeSubmitGuess(code, wrongMessage) {
+    lakeStartClockOnce();
+    lakeAttempts++;
+    if (code === lakeCurrent()) { lakeMarkFound(code); return; }
+    lakeMisses++;
+    flashLakeMiss(code);
+    setMsg(wrongMessage, 'bad');
+    lakeHud();
+  }
+  function lakeClick(code) {
+    if (lakeOver || lakeHard() || !code || !LAKE_NAMES[code]) return;
+    if (lakeFound[code] || lakeSkipped[code]) return;
+    if (lakeHintCode === code) lakeCancelHint();
+    lakeSubmitGuess(code, 'That is ' + LAKE_NAMES[code] + ' — find ' + LAKE_NAMES[lakeCurrent()] + '.');
+  }
+  function lakeAnswer(raw) {
+    if (lakeOver) return;
+    var value = normalizeName(raw);
+    if (!value) return;
+    var code = LAKE_CODE_BY_NAME[value];
+    if (!code) {
+      setMsg('"' + typed(raw) + '" is not one of the Great Lakes. Try the full name, like Lake Superior.', 'bad');
+      return;
+    }
+    if (lakeFound[code] || lakeSkipped[code]) {
+      setMsg(LAKE_NAMES[code] + ' is already done.', '');
+      return;
+    }
+    lakeSubmitGuess(code, LAKE_NAMES[code] + ' is not the glowing lake.');
+  }
+  function lakeShowOne() {
+    if (lakeOver || lakeHintCode) return;
+    var code = lakeCurrent();
+    if (!code) return;
+    lakeStartClockOnce();
+    if (lakeHard()) {
+      // The shape is already on screen, so revealing means naming it.
+      lakeMarkSkipped(code);
+      setMsg('That lake is ' + LAKE_NAMES[code] + '.', 'ok');
+      return;
+    }
+    if (lakeEls[code]) lakeEls[code].classList.add('hint');
+    lakeHintCode = code;
+    setMsg(LAKE_NAMES[code] + ' is flashing on the map.', 'ok');
+    lakeHintTimer = setTimeout(function () {
+      lakeHintTimer = null;
+      lakeHintCode = null;
+      lakeMarkSkipped(code);
+    }, 2500);
+  }
+  function lakeFinish() {
+    lakeOver = true;
+    lakeHoldClock();
+    lakeCancelHint();
+    if ($lakesWrap) $lakesWrap.classList.add('show-labels');
+    setMsg('All 5 Great Lakes found! 🎉', 'ok');
+    celebrate();
+    var revealed = lakeRevealed();
+    var perfect = revealed === 0 && lakeMisses === 0;
+    setTimeout(function () {
+      if (!lakeOver || active !== 'lakes') return;
+      $winTitle.textContent = perfect ? 'Perfect run!' : 'All 5 Great Lakes found!';
+      $winMsg.textContent = revealed === 0
+        ? 'You found every Great Lake.'
+        : 'You found ' + Object.keys(lakeFound).length + ' and revealed ' + revealed + '.';
+      var line = 'Time: ' + $lakeTimer.textContent + '   •   Attempts: ' + lakeAttempts + '   •   Misses: ' + lakeMisses;
+      if (revealed) line += '   •   Revealed: ' + revealed;
+      $winStats.textContent = line;
+      $overlay.classList.add('show');
+    }, 900);
+  }
+  function lakeReset() {
+    lakeCancelHint();
+    lakeHoldClock();
+    lakeElapsed = 0;
+    lakeOver = false;
+    lakeStarted = false;
+    lakeFound = {};
+    lakeSkipped = {};
+    lakeAttempts = 0;
+    lakeMisses = 0;
+    lakeIdx = 0;
+    lakeOrder = shuffled(LAKE_CODES);
+    if ($lakesWrap) $lakesWrap.classList.remove('show-labels');
+    $overlay.classList.remove('show');
+    $lakeTimer.textContent = '0s';
+    lakeRender();
+    setMsgFor('lakes', lakeHard()
+      ? 'Hard mode: type the name of the glowing lake.'
+      : 'Find ' + LAKE_NAMES[lakeOrder[0]] + '.', '');
+  }
+
   // ------------------------------------------------- difficulties + tabs
   function setSeg(group, value) {
     var buttons = group.querySelectorAll('.segbtn');
@@ -631,6 +918,11 @@
         ? 'Type the name of the state that is glowing on the map'
         : 'Click the state that matches the name below';
     }
+    if (active === 'lakes') {
+      return lakeHard()
+        ? 'Type the name of the lake that is glowing on the map'
+        : 'Click the lake that matches the name below';
+    }
     return travelHard()
       ? 'Hard: your start and destination are shown — type each state you pass through and it appears on the map'
       : 'Hop from state to state. Fewest border crossings wins.';
@@ -639,11 +931,15 @@
   function syncTyping() {
     var findTyping = active === 'find' && findHard();
     var travelTyping = active === 'travel' && travelHard();
+    var lakesTyping = active === 'lakes' && lakeHard();
     $typeFind.classList.toggle('hidden', !findTyping);
     $typeTravel.classList.toggle('hidden', !travelTyping);
+    $typeLakes.classList.toggle('hidden', !lakesTyping);
     layer.classList.toggle('no-click', findTyping || travelTyping);
+    if ($lakesWrap) $lakesWrap.classList.toggle('no-click', lakesTyping);
     if (findTyping) $inputFind.focus();
     else if (travelTyping) $inputTravel.focus();
+    else if (lakesTyping) $inputLakes.focus();
   }
 
   function setDifficulty(value) {
@@ -651,11 +947,15 @@
     difficulty = value;
     setSeg($segFind, value);
     setSeg($segTravel, value);
+    setSeg($segLakes, value);
     $revealBtn.textContent = findHard() ? 'Tell Me the Name' : 'Show Me This One';
+    $revealLakesBtn.textContent = lakeHard() ? 'Tell Me the Name' : 'Show Me This Lake';
     findCancelHint();
+    lakeCancelHint();
     clearTransient();
     if (active === 'find') findRender();
-    else { travelRender(); travelHud(); }
+    else if (active === 'travel') { travelRender(); travelHud(); }
+    else { lakeRender(); lakeHud(); }
     $sub.textContent = subText();
     syncTyping();
 
@@ -672,6 +972,14 @@
           'You are in ' + NAMES[route[route.length - 1]] + ' — type a state that touches it and it will appear on the map.'
         : 'You are in ' + NAMES[route[route.length - 1]] + '. Click a state that touches it to move.', '');
     }
+
+    if (lakeOver) {
+      setMsgFor('lakes', 'All 5 Great Lakes found!', 'ok');
+    } else if (lakeCurrent()) {
+      setMsgFor('lakes', lakeHard()
+        ? 'Hard mode: type the name of the glowing lake.'
+        : 'Find ' + LAKE_NAMES[lakeCurrent()] + '.', '');
+    }
   }
 
   function setGame(name) {
@@ -679,30 +987,43 @@
     active = name;
     findHoldClock();
     findCancelHint();
+    lakeHoldClock();
+    lakeCancelHint();
     clearTransient();
-    if (name === 'travel') {
-      $tabFind.classList.remove('active');
-      $tabFind.setAttribute('aria-selected', 'false');
-      $tabTravel.classList.add('active');
-      $tabTravel.setAttribute('aria-selected', 'true');
-      $paneFind.classList.add('hidden');
-      $paneTravel.classList.remove('hidden');
-      $controlsFind.classList.add('hidden');
-      $controlsTravel.classList.remove('hidden');
-      $overlay.classList.remove('show');
-      if (trip) { travelRender(); travelHud(); } else { travelNew(); }
-    } else {
-      $tabTravel.classList.remove('active');
-      $tabTravel.setAttribute('aria-selected', 'false');
-      $tabFind.classList.add('active');
-      $tabFind.setAttribute('aria-selected', 'true');
-      $paneTravel.classList.add('hidden');
-      $paneFind.classList.remove('hidden');
-      $controlsTravel.classList.add('hidden');
-      $controlsFind.classList.remove('hidden');
+
+    $tabFind.classList.toggle('active', name === 'find');
+    $tabFind.setAttribute('aria-selected', name === 'find' ? 'true' : 'false');
+    $tabTravel.classList.toggle('active', name === 'travel');
+    $tabTravel.setAttribute('aria-selected', name === 'travel' ? 'true' : 'false');
+    $tabLakes.classList.toggle('active', name === 'lakes');
+    $tabLakes.setAttribute('aria-selected', name === 'lakes' ? 'true' : 'false');
+
+    $paneFind.classList.toggle('hidden', name !== 'find');
+    $paneTravel.classList.toggle('hidden', name !== 'travel');
+    $paneLakes.classList.toggle('hidden', name !== 'lakes');
+
+    $controlsFind.classList.toggle('hidden', name !== 'find');
+    $controlsTravel.classList.toggle('hidden', name !== 'travel');
+    $controlsLakes.classList.toggle('hidden', name !== 'lakes');
+
+    $map.classList.toggle('hidden', name === 'lakes');
+    $lakesWrap.classList.toggle('hidden', name !== 'lakes');
+    $creditStates.classList.toggle('hidden', name === 'lakes');
+    $creditLakes.classList.toggle('hidden', name !== 'lakes');
+
+    $overlay.classList.remove('show');
+
+    if (name === 'find') {
       findRender();
       if (findStarted && !findOver) findRunClock();
+    } else if (name === 'travel') {
+      if (trip) { travelRender(); travelHud(); } else { travelNew(); }
+    } else {
+      if (!lakeOrder.length) lakeReset();
+      lakeRender();
+      if (lakeStarted && !lakeOver) lakeRunClock();
     }
+
     $sub.textContent = subText();
     syncTyping();
     renderMsg();
@@ -720,6 +1041,17 @@
     travelType(value);
   }
 
+  function submitLake() {
+    var value = $inputLakes.value;
+    $inputLakes.value = '';
+    lakeAnswer(value);
+  }
+
+  function resetActive() {
+    if (active === 'find') findReset();
+    else if (active === 'lakes') lakeReset();
+  }
+
   // ---------------------------------------------------------------- wiring
   layer.addEventListener('click', function (e) {
     var p = e.target.closest('.state');
@@ -728,8 +1060,17 @@
     if (active === 'find') findClick(code); else travelClick(code);
   });
 
+  if (lakeLayer) {
+    lakeLayer.addEventListener('click', function (e) {
+      var p = e.target.closest('[data-lake]');
+      if (!p) return;
+      lakeClick(p.getAttribute('data-lake'));
+    });
+  }
+
   $tabFind.addEventListener('click', function () { setGame('find'); });
   $tabTravel.addEventListener('click', function () { setGame('travel'); });
+  $tabLakes.addEventListener('click', function () { setGame('lakes'); });
   $segFind.addEventListener('click', function (e) {
     var btn = e.target.closest('.segbtn');
     if (btn) setDifficulty(btn.getAttribute('data-diff'));
@@ -738,29 +1079,42 @@
     var btn = e.target.closest('.segbtn');
     if (btn) setDifficulty(btn.getAttribute('data-diff'));
   });
+  $segLakes.addEventListener('click', function (e) {
+    var btn = e.target.closest('.segbtn');
+    if (btn) setDifficulty(btn.getAttribute('data-diff'));
+  });
   byId('btnSubmitFind').addEventListener('click', submitFind);
   byId('btnSubmitTravel').addEventListener('click', submitTravel);
+  byId('btnSubmitLakes').addEventListener('click', submitLake);
   $inputFind.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); submitFind(); }
   });
   $inputTravel.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); submitTravel(); }
   });
+  $inputLakes.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); submitLake(); }
+  });
   byId('btnReveal').addEventListener('click', findShowOne);
   byId('btnAgain').addEventListener('click', findReset);
-  byId('btnWinAgain').addEventListener('click', findReset);
+  byId('btnRevealLakes').addEventListener('click', lakeShowOne);
+  byId('btnAgainLakes').addEventListener('click', lakeReset);
+  byId('btnWinAgain').addEventListener('click', resetActive);
   byId('btnClear').addEventListener('click', travelClear);
   byId('btnBest').addEventListener('click', travelShowBest);
   byId('btnNewTrip').addEventListener('click', travelNew);
   $overlay.addEventListener('click', function (e) {
-    if (e.target === $overlay && active === 'find') findReset();
+    if (e.target === $overlay && active !== 'travel') resetActive();
   });
 
   setSeg($segFind, difficulty);
   setSeg($segTravel, difficulty);
+  setSeg($segLakes, difficulty);
+  $revealLakesBtn.textContent = lakeHard() ? 'Tell Me the Name' : 'Show Me This Lake';
   findOrder = shuffled(CODES);
   paintStates();
   findRender();
+  lakeReset();
   msgs.find = { text: 'Find ' + NAMES[findOrder[0]] + '.', kind: '' };
   msgs.travel = { text: 'Press New Trip to plan a route.', kind: '' };
   travelHud();
