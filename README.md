@@ -7,9 +7,10 @@ From political borders, climate, bodies of water, mountain ranges, and even trav
 
 ## Minigames
 
-Geomap has two minigames as of currently.
+Geomap has three minigames as of currently.
 	- Find the State: The goal is to find all 50 US states
 	- Travel: The goal is to travel from one state to another in the most efficient way possible.
+	- Find the Lake: The goal is to identify all five Great Lakes.
 
 ## The goal for this lab
 
@@ -24,5 +25,6 @@ This will be my merged pull request as well.
 	5. We will demonstrate our program by playing several of the minigames in class and completing them. We will also explain how it works while playing it.
 
 ## Credits
-Maps were sourced from the Wikimedia Commons under the Creative Commons CC0 1.0 license
+The US map was sourced from the Wikimedia Commons under the Creative Commons CC0 1.0 license
 Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.
+Great-Lakes.svg by Phizzy, via Wikimedia Commons. Licensed under Creative Commons Attribution–ShareAlike 3.0 Unported. No changes made.
