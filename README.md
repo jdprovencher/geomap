@@ -25,6 +25,7 @@ This will be my merged pull request as well.
 	5. We will demonstrate our program by playing several of the minigames in class and completing them. We will also explain how it works while playing it.
 
 ## Credits
-The US map was sourced from the Wikimedia Commons under the Creative Commons CC0 1.0 license
-Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.
-Great-Lakes.svg by Phizzy, via Wikimedia Commons. Licensed under Creative Commons Attribution–ShareAlike 3.0 Unported. No changes made.
+
+- Blank US Map (states only).svg by Heitordp, via Wikimedia Commons. Licensed under Creative Commons CC0 1.0. Source: [File:Blank US Map (states only).svg](https://commons.wikimedia.org/wiki/File:Blank_US_Map_%28states_only%29.svg), derived from [File:Blank USA, w territories.svg](https://commons.wikimedia.org/wiki/File:Blank_USA,_w_territories.svg).
+- Great-Lakes.svg by Phizzy, via Wikimedia Commons. Licensed under Creative Commons Attribution–ShareAlike 3.0 Unported. No changes made. Source: [File:Great-Lakes.svg](https://commons.wikimedia.org/wiki/File:Great-Lakes.svg).
+- Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.
