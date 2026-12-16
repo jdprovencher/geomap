@@ -24,6 +24,12 @@ This will be my merged pull request as well.
 	4. It will take this long because there may be details and features that will come up over time that we may not have thought of during the first day, and the more testing will help build more ideas for this project.
 	5. We will demonstrate our program by playing several of the minigames in class and completing them. We will also explain how it works while playing it.
 
+## What we did
+
+For our final project, we made a geography guessing game with multiple modes (find the state, find the lake, find the fastest/most efficient route) intended to help people learn geography. We picked this because even though it's a simple concept many people have made things inspired by, it is also easy to expand upon and add our own twist to.
+
+We vibe coded our game and uploaded the necessary files to GitHub, which we then used for the remaining time to bug fix and add new features. An example of an addition would be the Great Lakes minigame, and an example of a bug we fixed would be the difficulty switching between rounds. We also used Hermes AI to review PRs and make adjustments.
+
 ## Credits
 
 - Blank US Map (states only).svg by Heitordp, via Wikimedia Commons. Licensed under Creative Commons CC0 1.0. Source: [File:Blank US Map (states only).svg](https://commons.wikimedia.org/wiki/File:Blank_US_Map_%28states_only%29.svg), derived from [File:Blank USA, w territories.svg](https://commons.wikimedia.org/wiki/File:Blank_USA,_w_territories.svg).
